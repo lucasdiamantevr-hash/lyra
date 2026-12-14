@@ -44,8 +44,8 @@ const Conhecimento = (() => {
   ];
   function home() {
     heading('Biblioteca','<section class="library-intro"><div><h2>Medicina Chinesa e tecnologia</h2><p>Explore conceitos e pratique vocabulário em três idiomas.</p></div>'+Editorial.art('mtc','Livro aberto com ramos de plantas')+'</section>'+
-      jumpList([['Mapa dos Cinco Movimentos','Cinco Movimentos'],['Atlas Zang Fu','Atlas Zang Fu'],['Banco de tecnologia','Tecnologia'],['Simulações em inglês','Simuladores']])+
-      '<h2>Fundamentos de Medicina Chinesa</h2>'+basics.map(([hz,py,pt,en,copy])=>`<details class="library-entry"><summary>${pt} · <span lang="zh-Hans">${hz}</span></summary><p>${py} · <span lang="en">${en}</span></p><p>${copy}</p>${Editorial.art(hz==='阴阳'?'yin-yang':hz==='经络'?'acupuntura':hz==='脏腑'?'zang-fu':'mtc')}</details>`).join(''));
+      jumpList([['Mapa dos Cinco Movimentos','Cinco Movimentos'],['Atlas Zang Fu','Atlas Zang Fu'],['Banco de tecnologia','Tecnologia'],['Simulações em inglês','Simuladores'],['Biblioteca de áudio','Biblioteca de áudio']])+
+      '<h2>Fundamentos de Medicina Chinesa</h2>'+basics.map(([hz,py,pt,en,copy])=>`<details class="library-entry"><summary>${pt} · <span lang="zh-Hans">${hz}</span></summary><p>${py} · <span lang="en">${en}</span></p><p>${copy}</p>${AudioLyra.controls(hz,'zh','Ouvir em mandarim')}${Editorial.art(hz==='阴阳'?'yin-yang':hz==='经络'?'acupuntura':hz==='脏腑'?'zang-fu':'mtc')}</details>`).join(''));
     wireJumps();
   }
   function fases(){
@@ -61,7 +61,7 @@ const Conhecimento = (() => {
       view.querySelector('#phase-map').innerHTML=`<svg role="img" aria-label="Ciclo de ${step===1?'geração':'controle'}" viewBox="0 0 410 350" style="max-width:460px;width:100%"><defs><marker id="lyra-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 10 5 0 10Z" fill="currentColor"/></marker></defs><g stroke="currentColor" stroke-width="2">${path}</g>${phases.map(([pt,hz],i)=>`<g data-phase="${i}" style="cursor:pointer"><circle cx="${coords[i][0]}" cy="${coords[i][1]}" r="30" fill="${selected===i?'#4b745b':'#334b40'}"/><text x="${coords[i][0]}" y="${coords[i][1]+7}" fill="#fff" text-anchor="middle" font-size="22">${hz}</text></g>`).join('')}</svg><div class="row">${phases.map(([pt],i)=>`<button data-phase="${i}" aria-pressed="${selected===i}">${pt}</button>`).join('')}</div>`;
       view.querySelectorAll('[data-phase]').forEach(x=>x.onclick=()=>{selected=Number(x.dataset.phase);draw();view.querySelector('button[data-phase="'+selected+'"]').focus();});
       const [pt,hz,py,en,season,system]=phases[selected];
-      view.querySelector('#phase-detail').innerHTML=`<section class="library-entry atlas-feature">${Editorial.art(Editorial.phaseArt[selected],pt)}<div><h2>${pt} · ${hz}</h2><p>${py} · ${en}</p><p>${season} · ${system}</p><p lang="en">${en} ${step===1?'generates':'controls'} ${phases[(selected+step)%5][3]} in this traditional model.</p></div></section>`;
+      view.querySelector('#phase-detail').innerHTML=`<section class="library-entry atlas-feature">${Editorial.art(Editorial.phaseArt[selected],pt)}<div><h2>${pt} · ${hz}</h2><p>${py} · ${en}</p><p>${season} · ${system}</p><div class="row">${AudioLyra.controls(hz,'zh','Ouvir em mandarim')}${AudioLyra.controls(en,'en','Ouvir em inglês')}</div><p lang="en">${en} ${step===1?'generates':'controls'} ${phases[(selected+step)%5][3]} in this traditional model.</p></div></section>`; AudioLyra.bind();
     }
     bind('#cycle','change',draw);draw();
     const options=view.querySelector('#phase-options');
@@ -75,7 +75,8 @@ const Conhecimento = (() => {
       const [hz,py,pt,en,phase,theme,pair]=organs[index];
       const nodes=coords.map(([x,y],i)=>`<g data-node="${i}"><path d="M300 175 ${x} ${y}" stroke="${i===index?'#416c53':'#bac7b2'}" stroke-width="${i===index?4:1.5}"/><circle cx="${x}" cy="${y}" r="28" fill="${i===index?'#365843':'#77947c'}"/><text x="${x}" y="${y+8}" text-anchor="middle" font-size="23" fill="#fff">${organs[i][0]}</text></g>`).join('');
       view.querySelector('#organ-map').innerHTML=`<svg class="atlas-diagram" viewBox="0 0 600 335" role="img" aria-label="Relações de ${pt}"><rect width="600" height="335" rx="20" fill="#eff1e4"/>${nodes}<circle cx="300" cy="175" r="55" fill="#e2e8d6" stroke="#67846a" stroke-width="2"/><text x="300" y="182" font-size="24" text-anchor="middle" fill="#2e4c3c">脏腑</text></svg><div class="row atlas-controls">${organs.map((o,i)=>`<button data-node="${i}" aria-pressed="${index===i}">${o[2]}</button>`).join('')}</div>`;
-      view.querySelector('#organ-detail').innerHTML=`<section class="atlas-feature">${Editorial.art(Editorial.phaseArt[phase],phases[phase][0])}<div><h2>${pt} · ${hz}</h2><div class="row"><span>${py}</span><span lang="en">${en}</span><span>${phases[phase][0]}</span></div><p>${theme}</p><p>Par tradicional: ${pair}</p><details><summary>Mapa semântico multilíngue</summary><div class="row atlas-controls"><button data-meaning="0">Hanzi</button><button data-meaning="1">Pinyin</button><button data-meaning="2">Português</button><button data-meaning="3">Inglês</button><button data-meaning="4">Movimento</button></div><p id="semantic-node" role="status">Selecione uma relação.</p></details></div></section>`;
+      view.querySelector('#organ-detail').innerHTML=`<section class="atlas-feature">${Editorial.art(Editorial.phaseArt[phase],phases[phase][0])}<div><h2>${pt} · ${hz}</h2><div class="row"><span>${py}</span><span lang="en">${en}</span><span>${phases[phase][0]}</span></div><p>${theme}</p><p>Par tradicional: ${pair}</p><div class="row">${AudioLyra.controls(hz,'zh','Ouvir em mandarim')}${AudioLyra.controls(en,'en','Ouvir em inglês')}</div><details><summary>Mapa semântico multilíngue</summary><div class="row atlas-controls"><button data-meaning="0">Hanzi</button><button data-meaning="1">Pinyin</button><button data-meaning="2">Português</button><button data-meaning="3">Inglês</button><button data-meaning="4">Movimento</button></div><p id="semantic-node" role="status">Selecione uma relação.</p></details></div></section>`;
+      AudioLyra.bind();
       const meanings=[`${hz} · caracter usado para ${pt} neste atlas.`,`${py} · leitura em mandarim.`,`${pt} · termo em português.`,`${en} · termo em inglês.`,`${phases[phase][0]} · correspondência tradicional do sistema.`];
       view.querySelectorAll('[data-meaning]').forEach(b=>b.onclick=()=>{view.querySelector('#semantic-node').textContent=meanings[Number(b.dataset.meaning)];});
       view.querySelectorAll('[data-node]').forEach(node=>node.onclick=()=>{index=Number(node.dataset.node);draw();view.querySelector('button[data-node="'+index+'"]').focus();});
@@ -85,7 +86,7 @@ const Conhecimento = (() => {
   function tech(){
     heading('Biblioteca de tecnologia',Editorial.art('tecnologia','Computador aberto com um traço de diagnóstico no monitor')+
       '<h2>Explore uma placa-mãe</h2><div id="hardware-map"></div><div id="hardware-detail" role="status"></div>'+
-      hardware.map(([name,en,copy])=>`<details class="library-entry"><summary>${name} · <span lang="en">${en}</span></summary><p>${copy}</p></details>`).join('')+jumpList([['Treinar atendimento e diagnóstico inicial','Simuladores']]));
+      hardware.map(([name,en,copy])=>`<details class="library-entry"><summary>${name} · <span lang="en">${en}</span></summary><p>${copy}</p>${AudioLyra.controls(en,'en','Ouvir em inglês')}</details>`).join('')+jumpList([['Treinar atendimento e diagnóstico inicial','Simuladores']]));
     const nodes=[['Processador',0,298,167,88,89],['Memória RAM',1,416,154,48,148],['Slot de expansão',5,290,266,203,25]];
     function draw(i){
       const [label,ref]=nodes[i], [,en,copy]=hardware[ref];

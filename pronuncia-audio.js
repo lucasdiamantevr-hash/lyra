@@ -4,6 +4,11 @@ const PronunciaAudio = (() => {
   const available=(lang)=>Fonetica.voices(synthesis()?.getVoices()||[],lang);
   function speak(text,lang,slow,onStatus) {
     if(recorder?.state==='recording'){onStatus('Pare a gravação antes de ouvir o modelo.');return false;}
+    const entry=AudioLyra.find(text,lang);
+    if(entry){void AudioLyra.playEntry(entry,slow ? 0.72 : 1,onStatus,false,()=>speakBrowser(text,lang,slow,onStatus));return true;}
+    return speakBrowser(text,lang,slow,onStatus);
+  }
+  function speakBrowser(text,lang,slow,onStatus){
     const voice=available(lang)[0];
     if(!voice||typeof SpeechSynthesisUtterance==='undefined'){
       onStatus('Nenhuma voz compatível encontrada. Use Verificar vozes depois de instalar uma voz de mandarim ou japonês no dispositivo.');
@@ -27,6 +32,7 @@ const PronunciaAudio = (() => {
     url=undefined;
   }
   function cleanup() {
+    AudioLyra.stop();
     generation++;pending=false;clearTimeout(timer);
     if(recorder?.state==='recording')recorder.stop();
     recorder=undefined;endTracks();clearClip();
@@ -38,6 +44,8 @@ const PronunciaAudio = (() => {
   async function record(onStatus,onClip) {
     if(!recordingAvailable()||recorder||pending)return;
     const run=++generation;pending=true;
+    AudioLyra.stop();
+
     try {
       const input=await navigator.mediaDevices.getUserMedia({audio:true});
       if(run!==generation){input.getTracks().forEach(t=>t.stop());return;}

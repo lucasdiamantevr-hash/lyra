@@ -5,7 +5,7 @@ const state = () => Progress.state;
 const groups = {
   Hoje:['Início','Aula guiada','Sessão diária'],
   Cursos:['Mapa do curso','Aula A1','Diagnóstico','Laboratórios','Montagem','Frases','Gramática','Vocabulário','Escuta','Fala','Pronúncia'],
-  Biblioteca:['Biblioteca','Cinco Movimentos','Atlas Zang Fu','Tecnologia','Simuladores'],
+  Biblioteca:['Biblioteca','Biblioteca de áudio','Cinco Movimentos','Atlas Zang Fu','Tecnologia','Simuladores'],
   Revisão:['Plano de revisão','Revisão guiada','Revisão','Erros','Flashcards','Revisão de pronúncia'],
   Lyra:['Central Lyra','Conversa','Configurar IA','Meu progresso','Progresso','Rotina']
 };
@@ -36,7 +36,8 @@ function theme() {
 }
 document.querySelector('#theme').onclick=()=>{state().theme=state().theme==='light'?'dark':'light';theme();save()};
 function go(name) {
-  if(['Pronúncia','Revisão de pronúncia'].includes(active))PronunciaAudio.cleanup();
+  AudioLyra.stop();
+  if(['Pronúncia','Revisão de pronúncia','Biblioteca de áudio'].includes(active))PronunciaAudio.cleanup();
   active=name; render(); window.scrollTo(0,0); view.querySelector('h1').tabIndex=-1; view.querySelector('h1').focus({preventScroll:true});
 }
 for(const [name,[first]] of Object.entries(groups)) {
@@ -49,15 +50,22 @@ function render() {
   }
   view.classList?.toggle('lesson-stage',['Aula guiada','Revisão guiada'].includes(active));
   screens[active]();
+  AudioLyra.bind();
 }
 function speak(text,speed) {
+  const entry=AudioLyra.find(text,'en');
+  if(entry){void AudioLyra.playEntry(entry,speed,message,false,()=>speakBrowser(text,speed));return;}
+  speakBrowser(text,speed);
+}
+function speakBrowser(text,speed) {
   if(!('speechSynthesis' in window)||!('SpeechSynthesisUtterance' in window)) { message('Síntese de voz indisponível neste navegador.'); return; }
   speechSynthesis.cancel();
   const utterance=new SpeechSynthesisUtterance(text);
   utterance.lang='en-US';utterance.rate=Number(speed)||1;
   const voices=speechSynthesis.getVoices().filter(v=>v.lang.toLowerCase().startsWith('en'));
   const voice=voices.find(v=>v.localService&&v.lang==='en-US')||voices.find(v=>v.localService)||voices[0];
-  if(voice)utterance.voice=voice;
+  if(!voice){message('Nenhuma voz em inglês disponível no navegador.');return;}
+  utterance.voice=voice;
   utterance.onerror=e=>{if(!['interrupted','canceled'].includes(e.error))message('A voz do sistema não está disponível. Confira as vozes em inglês no dispositivo.');};
   speechSynthesis.speak(utterance);
 }
@@ -89,6 +97,7 @@ const screens={
   bind('#today-review','click',()=>go('Plano de revisão'));bind('#today-mentor','click',()=>go('Conversa'));
 },
 'Biblioteca'(){Conhecimento.home();},
+'Biblioteca de áudio'(){AudioLyra.draw();},
 'Cinco Movimentos'(){Conhecimento.fases();},
 'Atlas Zang Fu'(){Conhecimento.atlas();},
 'Tecnologia'(){Conhecimento.tech();},
@@ -105,11 +114,11 @@ const screens={
   wireJumps();bind('#take-lesson','click',()=>go('Aula guiada'));
 },
 'Laboratórios'(){
-  heading('Praticar',jumpList([['Construir e transformar','Montagem'],['Banco de atividades','Frases'],['Gramática comparada','Gramática'],['Vocabulário contextualizado','Vocabulário'],['Escuta','Escuta'],['Fala','Fala'],['Pronúncia de mandarim e japonês','Pronúncia'],['Conversar com Lyra','Conversa']]));
+  heading('Praticar',jumpList([['Construir e transformar','Montagem'],['Banco de atividades','Frases'],['Biblioteca de áudio','Biblioteca de áudio'],['Gramática comparada','Gramática'],['Vocabulário contextualizado','Vocabulário'],['Escuta','Escuta'],['Fala','Fala'],['Pronúncia de mandarim e japonês','Pronúncia'],['Conversar com Lyra','Conversa']]));
   wireJumps();
 },
 'Plano de revisão'(){
-  heading('Revisar',Editorial.art('memoria','Circuito ilustrado de recuperação da memória')+jumpList([['Recuperar frases sem consultar','Revisão guiada'],['Revisões do diário','Revisão'],['Consultar diário de erros','Erros'],['Praticar com flashcards','Flashcards'],['Flashcards de pronúncia','Revisão de pronúncia']]));
+  heading('Revisar',Editorial.art('memoria','Circuito ilustrado de recuperação da memória')+jumpList([['Recuperar frases sem consultar','Revisão guiada'],['Revisões do diário','Revisão'],['Consultar diário de erros','Erros'],['Praticar com flashcards','Flashcards'],['Flashcards de pronúncia','Revisão de pronúncia'],['Exercícios de áudio','Biblioteca de áudio']]));
   wireJumps();
 },
 'Rotina'(){
@@ -156,7 +165,7 @@ const screens={
   heading('The Architecture of a Sentence',
     '<p>Pré-requisito: nenhum. Ao final, escreva três frases novas com sujeito e verbo e transforme uma frase curta acrescentando lugar ou duração.</p>'+
     card('5 min · Recuperação','<p>Sem consultar, escreva “Eu gosto do meu trabalho” e “Eu preciso descansar”. Identifique as palavras que indicam a ação.</p>')+
-    card('10 min · Construção',content.grammar.slice(0,4).map(([title,body])=>'<h3>'+title+'</h3><p>'+body+'</p>').join(''))+
+    card('10 min · Construção',content.grammar.slice(0,4).map(([title,body])=>'<h3>'+title+'</h3><p>'+body+'</p>').join('')+AudioLyra.controls('I work with technology.','en','Ouvir um exemplo'))+
     card('10 min · Produção','<p>Faça uma tradução, uma reordenação, uma correção e uma produção livre. Depois, diga em voz alta o que quer estudar hoje.</p><button id="practice">Praticar no laboratório</button>')+
     card('5 min · Consolidação','<p>Escreva três frases novas sem ler. Use <i>want to</i> ou <i>need to</i> em uma delas e acrescente lugar ou duração a outra. Confira se preservou o sentido e leia as frases em voz alta. Use a revisão amanhã para tentar novamente.</p><button id="done">'+(state().lesson?'Consolidação registrada':'Registrar consolidação')+'</button>'));
   bind('#practice','click',()=>go('Frases'));bind('#done','click',()=>{if(!state().lesson){state().lesson=true;log('Consolidação da aula A1');render();}});
@@ -166,7 +175,7 @@ const screens={
   const types=[...new Set(content.exercises.map(x=>x.type))];
   heading('Sentence Lab',card('Monte e transforme','<label>Estrutura<select id="pattern"><option>Afirmação</option><option>Negação</option><option>Pergunta</option><option>Passado</option><option>Futuro</option></select></label><p id="tokens" class="row"></p><p id="pattern-note"></p>')+
     '<label>Tipo de atividade<select id="filter"><option value="">Todas</option>'+types.map(x=>`<option ${x===exerciseType?'selected':''}>${x}</option>`).join('')+'</select></label>'+
-    filtered.slice(exerciseIndex,exerciseIndex+1).map(x=>`<form class="card" data-exercise="${x.id}"><h2>${x.id}. ${exerciseTitle(x)}</h2><small>${x.level} · ${x.skill}</small><p>${escape(x.prompt)}</p>${x.type==='Reordenação'?'<div class="row" data-words></div>':''}${field('Sua resposta','response',state().attempts[x.id]?.response)}${action(x.open?'Registrar e ver modelo':'Conferir')}<p role="status"></p></form>`).join('')+
+    filtered.slice(exerciseIndex,exerciseIndex+1).map(x=>`<form class="card" data-exercise="${x.id}"><h2>${x.id}. ${exerciseTitle(x)}</h2><small>${x.level} · ${x.skill}</small><p>${escape(x.prompt)}</p>${x.type==='Reordenação'?'<div class="row" data-words></div>':''}${(x.answer&&AudioLyra.find(x.answer,'en')?'<details><summary>Ouvir modelo</summary>'+AudioLyra.controls(x.answer,'en')+'</details>':'')+field('Sua resposta','response',state().attempts[x.id]?.response)}${action(x.open?'Registrar e ver modelo':'Conferir')}<p role="status"></p></form>`).join('')+
     '<div class="row"><button id="previous-exercise" '+(exerciseIndex===0?'disabled':'')+'>Anterior</button><small>'+ (exerciseIndex+1)+' de '+filtered.length+'</small><button id="next-exercise" '+(exerciseIndex+1>=filtered.length?'disabled':'')+'>Próximo</button></div>');
   const patterns=[
    [['I','subject'],['study','verb'],['English','object']],
@@ -215,7 +224,7 @@ const screens={
   });
 },
 'Vocabulário'(){
-  heading('Vocabulary Lab',content.vocab.map(([word,translation,kind,chunk,example,ipa,context,frequency],i)=>card(word,`<p>${translation} · ${kind}${ipa?' · '+ipa:''}</p><p><strong>${chunk}</strong><br>${example}</p><small>${context} · Frequência indicativa: ${frequency}</small><label>Domínio declarado<select data-word="${i}">${['Em estudo','Reconheço','Uso sem modelo'].map(x=>`<option ${state().vocabulary[i]===x?'selected':''}>${x}</option>`).join('')}</select></label>`)).join(''));
+  heading('Vocabulary Lab',content.vocab.map(([word,translation,kind,chunk,example,ipa,context,frequency],i)=>card(word,`<p>${translation} · ${kind}${ipa?' · '+ipa:''}</p><p><strong>${chunk}</strong><br>${example}</p><div class="row">${AudioLyra.controls(word,'en','Ouvir palavra')}${AudioLyra.controls(example,'en','Ouvir exemplo')}</div><small>${context} · Frequência indicativa: ${frequency}</small><label>Domínio declarado<select data-word="${i}">${['Em estudo','Reconheço','Uso sem modelo'].map(x=>`<option ${state().vocabulary[i]===x?'selected':''}>${x}</option>`).join('')}</select></label>`)).join(''));
   view.querySelectorAll('[data-word]').forEach(select=>select.onchange=()=>{state().vocabulary[select.dataset.word]=select.value;save()});
 },
 'Escuta'(){
@@ -422,11 +431,12 @@ function drawAI() {
 let conversation={context:'Travel',question:'Where are you going today?'};
 function drawConversation() {
   heading('Conversar com Lyra','<div class="mentor editorial-mentor" id="mentor">'+Editorial.art('lyra','Retrato editorial da mentora Lyra')+'<p>Pratique um diálogo e revise a sua resposta.</p></div><label>Situação<select id="scene"><option>Travel</option><option>Work</option><option>Restaurant</option></select></label>'+
-    `<form id="dialogue" class="card"><h2>${escape(conversation.question)}</h2>${field('Responda em inglês','response')}<button>Enviar à Lyra</button><p id="chat-result" role="status"></p></form>`+
+    `<form id="dialogue" class="card"><h2>${escape(conversation.question)}</h2>${field('Responda em inglês','response')}<div class="row"><button type="button" id="dialogue-audio">Ouvir pergunta</button><button>Enviar à Lyra</button></div><p id="chat-result" role="status"></p></form>`+
     jumpList([['Configurar IA','Configurar IA'],['Abrir roteiro de voz','Fala']]));
   wireJumps();
   const picker=view.querySelector('#scene');picker.value=conversation.context;
   picker.onchange=()=>{conversation={context:picker.value,question:{Travel:'Where are you going today?',Work:'What do you do at work?',Restaurant:'What would you like to order?'}[picker.value]};drawConversation();};
+  bind('#dialogue-audio','click',()=>speak(conversation.question,0.85));
   bind('#dialogue','submit',async e=>{
     e.preventDefault();
     const form=e.target, answer=form.elements.response.value.trim(), button=form.querySelector('button'), status=view.querySelector('#chat-result');
