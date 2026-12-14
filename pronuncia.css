@@ -1,0 +1,19 @@
+.phonetics{color:#2c2941;line-height:1.7;background:#f4f0e9;border:1px solid #ddd6cb;border-radius:20px;padding:clamp(12px,3vw,25px)}
+.phonetics .card{background:#fffcf7;border-color:#e3dcd1}
+.phonetics .muted,.phonetics small{color:#544d66}
+.phonetics button,.phonetics select{background:#fffaf3;color:#2c2941;border-color:#c9bed4}
+.phonetics button[aria-pressed=true],.phonetics button:hover:not(:disabled){background:#e9dff6;border-color:#826ca9;color:#34234f}
+.phonetics button:disabled{opacity:.55;cursor:default}
+.phonetics button:focus-visible,.phonetics select:focus-visible{outline-color:#5947a2}
+.phonetics-switch{margin-bottom:10px}
+.phonetics-voice{margin:0 0 14px}
+.phonetics canvas{display:block;width:min(100%,430px);height:auto;background:#fff;border:1px solid #e3dcd1;border-radius:12px;margin:12px 0}
+.phonetics-term{display:grid;gap:3px;line-height:1.35;margin:16px 0}
+.phonetics-term strong{font-size:clamp(2.5rem,12vw,5rem);font-weight:500;color:#382a56}
+.phonetics-term span{font-family:Georgia,serif;font-size:1.6rem}
+.phonetics-row{border-top:1px solid #e3dcd1;padding:5px 0 12px}
+.tone-chips,.quiz-options{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.phonetics-association{padding:10px 14px;border-inline-start:3px solid #ad795f;background:#f7ede3}
+.phonetics audio{max-width:100%;margin-top:8px}
+.phonetics button{min-height:44px}
+.phonetics input[type=checkbox]{width:auto;height:auto;margin:0}

@@ -18,6 +18,7 @@ const Progress = (() => {
     if (s.personal !== undefined && !Percurso.valid(s.personal)) throw Error("Percurso personalizado inválido.");
     if(s.guided!==undefined && (!s.guided || typeof s.guided!=='object' ||
       !['lesson','review'].every(k=>s.guided[k]===null||Estudo.valid(s.guided[k])))) throw Error('Sessão guiada inválida.');
+    if(s.phonetics!==undefined&&!Fonetica.valid(s.phonetics))throw Error("Progresso de pronúncia inválido.");
     return s;
   }
   let state, warning='';

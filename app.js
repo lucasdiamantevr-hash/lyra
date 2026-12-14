@@ -5,8 +5,8 @@ const state = () => Progress.state;
 const groups = {
   Hoje:['Início','Aula guiada','Sessão diária'],
   Curso:['Mapa do curso','Aula A1','Diagnóstico'],
-  Praticar:['Laboratórios','Montagem','Frases','Gramática','Vocabulário','Escuta','Fala','Conversa'],
-  Revisar:['Plano de revisão','Revisão guiada','Revisão','Erros','Flashcards'],
+  Praticar:['Laboratórios','Montagem','Frases','Gramática','Vocabulário','Escuta','Fala','Conversa','Pronúncia'],
+  Revisar:['Plano de revisão','Revisão guiada','Revisão','Erros','Flashcards','Revisão de pronúncia'],
   Perfil:['Meu progresso','Progresso','Configurar IA']
 };
 const sections=Object.values(groups).flat();
@@ -36,6 +36,7 @@ function theme() {
 }
 document.querySelector('#theme').onclick=()=>{state().theme=state().theme==='light'?'dark':'light';theme();save()};
 function go(name) {
+  if(['Pronúncia','Revisão de pronúncia'].includes(active))PronunciaAudio.cleanup();
   active=name; render(); window.scrollTo(0,0); view.querySelector('h1').tabIndex=-1; view.querySelector('h1').focus({preventScroll:true});
 }
 for(const [name,[first]] of Object.entries(groups)) {
@@ -89,11 +90,11 @@ const screens={
   wireJumps();bind('#take-lesson','click',()=>go('Aula guiada'));
 },
 'Laboratórios'(){
-  heading('Praticar',jumpList([['Construir e transformar','Montagem'],['Banco de atividades','Frases'],['Gramática comparada','Gramática'],['Vocabulário contextualizado','Vocabulário'],['Escuta','Escuta'],['Fala','Fala'],['Conversar com Lyra','Conversa']]));
+  heading('Praticar',jumpList([['Construir e transformar','Montagem'],['Banco de atividades','Frases'],['Gramática comparada','Gramática'],['Vocabulário contextualizado','Vocabulário'],['Escuta','Escuta'],['Fala','Fala'],['Pronúncia de mandarim e japonês','Pronúncia'],['Conversar com Lyra','Conversa']]));
   wireJumps();
 },
 'Plano de revisão'(){
-  heading('Revisar',jumpList([['Recuperar frases sem consultar','Revisão guiada'],['Revisões do diário','Revisão'],['Consultar diário de erros','Erros'],['Praticar com flashcards','Flashcards']]));
+  heading('Revisar',jumpList([['Recuperar frases sem consultar','Revisão guiada'],['Revisões do diário','Revisão'],['Consultar diário de erros','Erros'],['Praticar com flashcards','Flashcards'],['Flashcards de pronúncia','Revisão de pronúncia']]));
   wireJumps();
 },
 'Meu progresso'(){
@@ -104,6 +105,8 @@ const screens={
   heading('Perfil',card('Evidências de aprendizagem',`<p>${independent} respostas locais corretas sem dica na aula guiada. ${correct.length-independent} respostas corretas com apoio ou avaliação contextual.</p><p>${retained} padrões com duas ou mais recuperações espaçadas consecutivas.</p>`)+jumpList([['Configurar IA','Configurar IA'],['Histórico, currículo e backup','Progresso']]));
   wireJumps();
 },
+'Pronúncia'(){Pronuncia.draw();},
+'Revisão de pronúncia'(){Pronuncia.openReview();},
 'Flashcards'(){drawFlashcards();},
 'Montagem'(){drawBuilder();},
 'Configurar IA'(){drawAI();},
