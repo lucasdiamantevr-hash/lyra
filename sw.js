@@ -1,8 +1,8 @@
 const prefix = 'lyra-shell-' + self.registration.scope + ':';
-const cacheName = prefix + '2.1.0';
+const cacheName = prefix + '4.0.0';
 const shell = [
   './index.html','./estilo.css','./conteudo.js','./conteudo.json','./progresso.js',
-  './percurso.js','./app.js','./instalacao.js','./manifest.webmanifest',
+  './percurso.js','./correcao.js','./aulas.js','./ia.js','./estudo.js','./app.js','./instalacao.js','./manifest.webmanifest',
   './icone-180.png','./icone-192.png','./icone-512.png'
 ];
 const resources = new Set(shell.map(path => new URL(path,self.registration.scope).href));

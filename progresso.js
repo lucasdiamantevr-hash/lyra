@@ -16,6 +16,8 @@ const Progress = (() => {
       !Object.values(s.vocabulary).every(x=>['Em estudo','Reconheço','Uso sem modelo'].includes(x)) ||
       !s.history.every(x=>record(x)&&strings(x,['date','message']))) throw Error('Dados de progresso incompatíveis.');
     if (s.personal !== undefined && !Percurso.valid(s.personal)) throw Error("Percurso personalizado inválido.");
+    if(s.guided!==undefined && (!s.guided || typeof s.guided!=='object' ||
+      !['lesson','review'].every(k=>s.guided[k]===null||Estudo.valid(s.guided[k])))) throw Error('Sessão guiada inválida.');
     return s;
   }
   let state, warning='';

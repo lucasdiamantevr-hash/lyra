@@ -2,7 +2,14 @@ const view = document.querySelector('#view');
 const nav = document.querySelector('nav');
 const notice = document.querySelector('#notice');
 const state = () => Progress.state;
-const sections = ['Início','Sessão diária','Diagnóstico','Aula A1','Frases','Gramática','Vocabulário','Escuta','Fala','Erros','Revisão','Progresso'];
+const groups = {
+  Hoje:['Início','Aula guiada','Sessão diária'],
+  Curso:['Mapa do curso','Aula A1','Diagnóstico'],
+  Praticar:['Laboratórios','Montagem','Frases','Gramática','Vocabulário','Escuta','Fala','Conversa'],
+  Revisar:['Plano de revisão','Revisão guiada','Revisão','Erros','Flashcards'],
+  Perfil:['Meu progresso','Progresso','Configurar IA']
+};
+const sections=Object.values(groups).flat();
 const escape = value => String(value ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const normalize = value => value.trim().toLowerCase().replace(/[’‘]/g,"'").normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[.!?]+$/,'').replace(/\s+/g,' ');
 const date = value => new Date(value).toLocaleDateString('pt-BR');
@@ -31,12 +38,13 @@ document.querySelector('#theme').onclick=()=>{state().theme=state().theme==='lig
 function go(name) {
   active=name; render(); window.scrollTo(0,0); view.querySelector('h1').tabIndex=-1; view.querySelector('h1').focus({preventScroll:true});
 }
-sections.forEach(name=>{
-  const button=document.createElement('button');button.textContent=name;button.onclick=()=>go(name);nav.append(button);
-});
+for(const [name,[first]] of Object.entries(groups)) {
+  const button=document.createElement('button');button.textContent=name;button.onclick=()=>go(first);nav.append(button);
+}
 function render() {
+  const group=Object.keys(groups).find(key=>groups[key].includes(active));
   for(const button of nav.children) {
-    if(button.textContent===active)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');
+    if(button.textContent===group)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');
   }
   screens[active]();
 }
@@ -60,23 +68,49 @@ function download(name,body,type) {
 }
 const speakingPrompt='Você é Lyra, minha mentora de inglês. Comece perguntando “Where do you work?”. Faça uma pergunta por vez sobre a loja de informática, o que quero estudar e minha rotina. Deixe que eu termine. Explique em português um erro por vez, com exemplo, e me peça uma nova frase sem modelo.';
 function report() {
+  const guided=state().guided?.lesson?.done.map((x,i)=>Aulas.tasks[i].prompt+' | '+x.answer+' | '+x.detail+' | '+(x.assisted?'com apoio':'sem dica'))||[];
   const errors=Object.values(state().errors).map(x=>`${x.original} → ${x.correct} | ${x.reason} | ${x.count} ocorrência(s) | revisão ${date(x.due)}`);
   const attempts=content.exercises.filter(x=>state().attempts[x.id]).map(x=>`#${x.id} ${x.skill} | ${state().attempts[x.id].status} | ${state().attempts[x.id].response}`);
   const diagnostics=content.diagnostic.flatMap(([skill],i)=>state().diagnostic[i]?[skill+' | '+state().diagnostic[i].status]:[]);
-  return ['Lyra, relatório de estudo','Aula A1 consolidada: '+(state().lesson?'sim':'em andamento'),'Exercícios',...attempts,'Diagnóstico e evidências',...diagnostics,...Percurso.scores.map(([label,ok,total])=>label+': '+ok+'/'+total),...Object.entries(state().personal?.tracks||{}).map(([id,x])=>Percurso.targets.find(t=>t[0]===id)[2]+' | recuperações espaçadas consecutivas: '+x.streak+' | revisão: '+x.due),'Erros e próximas revisões',...errors,'Próxima conversa',speakingPrompt].join('\n');
+  return ['Lyra, relatório de estudo','Aula A1 consolidada: '+(state().lesson?'sim':'em andamento'),'Aula guiada',...guided,'Exercícios',...attempts,'Diagnóstico e evidências',...diagnostics,...Percurso.scores.map(([label,ok,total])=>label+': '+ok+'/'+total),...Object.entries(state().personal?.tracks||{}).map(([id,x])=>Percurso.targets.find(t=>t[0]===id)[2]+' | recuperações espaçadas consecutivas: '+x.streak+' | revisão: '+x.due),'Erros e próximas revisões',...errors,'Próxima conversa',speakingPrompt].join('\n');
 }
 const screens={
 'Início'(){
-  heading('Sua próxima sessão',card(state().lesson?'Retome a prática':'The Architecture of a Sentence',
-    '<p>Monte frases sobre sua rotina, a loja e seus estudos.</p><div class="row"><button id="daily">Abrir sessão diária</button><button id="start">Abrir aula A1</button><button id="diagnose">Fazer diagnóstico</button></div>')+
-    card('Seu percurso',`<p>A1 preliminar · ${count()} de ${content.exercises.length} atividades tentadas · ${dueErrors().length} revisões pendentes.</p><p>Competências em prática: ordem das palavras, ligação entre verbos, interpretação e produção.</p>`)+
-    card('Histórico recente',state().history.length?'<ul>'+state().history.slice(0,5).map(x=>'<li>'+date(x.date)+' · '+escape(x.message)+'</li>').join('')+'</ul>':'<p>O histórico aparece depois da primeira atividade registrada.</p>'));
-  bind('#daily','click',()=>go('Sessão diária'));
-  bind('#start','click',()=>go('Aula A1'));bind('#diagnose','click',()=>go('Diagnóstico'));
+  const lesson=state().guided?.lesson;
+  const due=Estudo.pending(state().personal?.tracks||{},Percurso.day()).length+dueErrors().length;
+  const action=due?'Revisar conteúdo pendente':lesson?.finishedOn?'Praticar com Lyra':lesson?'Retomar aula':'Começar aula';
+  heading('Seu estudo de hoje',`<section class="hero"><span class="eyebrow">INGLÊS A1</span><h2>Anatomy of Words and Sentences</h2><p>Descubra o papel de cada palavra e monte frases sobre trabalho, trilhas e viagens.</p><button class="primary" id="today">${action}</button><p class="muted">${lesson?.done.length||0}/8 atividades registradas · ${due} revisões disponíveis</p></section>`);
+  bind('#today','click',()=>go(due?'Plano de revisão':lesson?.finishedOn?'Laboratórios':'Aula guiada'));
 },
+'Aula guiada'(){drawGuided('lesson');},
+'Revisão guiada'(){drawGuided('review');},
+'Mapa do curso'(){
+  heading('Curso', '<ol class="roadmap">'+Aulas.outline.map(([title,goal],i)=>`<li><h2>${title}</h2><p>${goal}</p>${i===0?'<button id="take-lesson">Abrir aula guiada</button>':'<small>Prevista no currículo</small>'}</li>`).join('')+'</ol>'+jumpList([['Ver níveis A1 a C2','Progresso'],['Ver diagnóstico','Diagnóstico'],['Ler aula original','Aula A1']]));
+  wireJumps();bind('#take-lesson','click',()=>go('Aula guiada'));
+},
+'Laboratórios'(){
+  heading('Praticar',jumpList([['Construir e transformar','Montagem'],['Banco de atividades','Frases'],['Gramática comparada','Gramática'],['Vocabulário contextualizado','Vocabulário'],['Escuta','Escuta'],['Fala','Fala'],['Conversar com Lyra','Conversa']]));
+  wireJumps();
+},
+'Plano de revisão'(){
+  heading('Revisar',jumpList([['Recuperar frases sem consultar','Revisão guiada'],['Revisões do diário','Revisão'],['Consultar diário de erros','Erros'],['Praticar com flashcards','Flashcards']]));
+  wireJumps();
+},
+'Meu progresso'(){
+  const lesson=state().guided?.lesson;
+  const correct=lesson?.done.filter(x=>x.status==='correct')||[];
+  const independent=correct.filter(x=>!x.assisted&&x.source==='local').length;
+  const retained=Object.values(state().personal?.tracks||{}).filter(x=>x.streak>=2).length;
+  heading('Perfil',card('Evidências de aprendizagem',`<p>${independent} respostas locais corretas sem dica na aula guiada. ${correct.length-independent} respostas corretas com apoio ou avaliação contextual.</p><p>${retained} padrões com duas ou mais recuperações espaçadas consecutivas.</p>`)+jumpList([['Configurar IA','Configurar IA'],['Histórico, currículo e backup','Progresso']]));
+  wireJumps();
+},
+'Flashcards'(){drawFlashcards();},
+'Montagem'(){drawBuilder();},
+'Configurar IA'(){drawAI();},
+'Conversa'(){drawConversation();},
 'Sessão diária'(){ drawDaily(); },
 'Diagnóstico'(){
-  heading('Diagnóstico',card('Primeira sessão diagnóstica','<ul>'+Percurso.scores.map(([label,ok,total])=>`<li>${label} <strong>${ok}/${total}</strong></li>`).join('')+'</ul><p>O desempenho foi melhor em contexto e com transformação. A escolha entre DO e ARE teve 8/8, enquanto formular perguntas sem apoio teve 2/5. A sessão diária usa produção independente e retomadas em outras datas como evidência de retenção.</p><button id="daily">Ir para sessão diária</button>')+'<p>A1 é a hipótese inicial. Estes itens oferecem uma primeira amostra de cada competência.</p>'+content.diagnostic.map(([skill,prompt,answer,audio],i)=>`<form class="card" data-id="${i}"><h2>${skill}</h2><p>${prompt}</p>${audio?audioMarkup():''}${field('Sua resposta','response',state().diagnostic[i]?.response)}${action('Registrar resposta')}<p role="status">${escape(state().diagnostic[i]?.status)}</p></form>`).join(''));
+  heading('Diagnóstico',(Percurso.scores.length?card('Primeira sessão diagnóstica','<ul>'+Percurso.scores.map(([label,ok,total])=>`<li>${label} <strong>${ok}/${total}</strong></li>`).join('')+'</ul><p>O desempenho foi melhor em contexto e com transformação. A escolha entre DO e ARE teve 8/8, enquanto formular perguntas sem apoio teve 2/5. A sessão diária usa produção independente e retomadas em outras datas como evidência de retenção.</p><button id="daily">Ir para sessão diária</button>'):'')+'<p>A1 é a hipótese inicial. Estes itens oferecem uma primeira amostra de cada competência.</p>'+content.diagnostic.map(([skill,prompt,answer,audio],i)=>`<form class="card" data-id="${i}"><h2>${skill}</h2><p>${prompt}</p>${audio?audioMarkup():''}${field('Sua resposta','response',state().diagnostic[i]?.response)}${action('Registrar resposta')}<p role="status">${escape(state().diagnostic[i]?.status)}</p></form>`).join(''));
   bind('#daily','click',()=>go('Sessão diária'));
   view.querySelectorAll('form').forEach((form,i)=>{
     const [, ,expected,audio]=content.diagnostic[i];if(audio)setupAudio(form,audio);
@@ -137,16 +171,30 @@ const screens={
     };
   });
 },
-'Gramática'(){heading('Grammar Lab',content.grammar.map(([title,body])=>card(title,'<p>'+body+'</p>')).join(''));},
+ 'Gramática'(){
+  heading('Grammar Lab',card('DO ou ARE?','<label>Contexto<select id="grammar-context"><option value="need">___ you need a break?</option><option value="tired">___ you tired?</option><option value="working">___ you working now?</option></select></label><div class="row"><button data-aux="Do">Do</button><button data-aux="Are">Are</button></div><p role="status" id="grammar-answer"></p>')+content.grammar.map(([title,body])=>card(title,'<p>'+body+'</p>')).join(''));
+  const context=view.querySelector('#grammar-context'), answer=view.querySelector('#grammar-answer');
+  context.onchange=()=>{answer.textContent='';};
+  view.querySelectorAll('[data-aux]').forEach(btn=>btn.onclick=()=>{
+    const expected=context.value==='need'?'Do':'Are';
+    const explanation={need:'Need é o verbo principal desta pergunta no presente simples.',tired:'Tired é um adjetivo ligado ao sujeito pelo verbo be.',working:'Working marca a ação em andamento e precisa de are com you.'}[context.value];
+    answer.textContent=(btn.dataset.aux===expected?'A escolha funciona. ':'Tente '+expected+'. ')+explanation;
+  });
+},
 'Vocabulário'(){
   heading('Vocabulary Lab',content.vocab.map(([word,translation,kind,chunk,example,ipa,context,frequency],i)=>card(word,`<p>${translation} · ${kind}${ipa?' · '+ipa:''}</p><p><strong>${chunk}</strong><br>${example}</p><small>${context} · Frequência indicativa: ${frequency}</small><label>Domínio declarado<select data-word="${i}">${['Em estudo','Reconheço','Uso sem modelo'].map(x=>`<option ${state().vocabulary[i]===x?'selected':''}>${x}</option>`).join('')}</select></label>`)).join(''));
   view.querySelectorAll('[data-word]').forEach(select=>select.onchange=()=>{state().vocabulary[select.dataset.word]=select.value;save()});
 },
 'Escuta'(){
   heading('Listening Lab','<p>A voz é sintetizada. As vozes disponíveis dependem do aparelho e algumas precisam de internet. Complete a prática com fala real nas aulas com Lyra.</p>'+
-    content.listening.map(([text,prompt],i)=>`<form class="card"><h2>Escuta ${i+1}</h2>${audioMarkup()}<p>${prompt}</p>${field('Responda em português','response')}${action('Conferir')}<p role="status"></p><details><summary>Transcrição</summary><p lang="en">${text}</p></details></form>`).join(''));
+    content.listening.map(([text,prompt],i)=>`<form class="card"><h2>Escuta ${i+1}</h2>${audioMarkup()}<p>${prompt}</p>${field('Responda em português','response')}${action('Conferir')}<p role="status"></p><details><summary>Transcrição</summary><p lang="en">${text}</p></details><label>Ditado opcional<textarea name="dictation" maxlength="600"></textarea></label><button type="button" data-dictation>Conferir ditado</button><p role="status" data-dictation-result></p></form>`).join(''));
   view.querySelectorAll('form').forEach((form,i)=>{
     const [text,,answer]=content.listening[i];setupAudio(form,text);
+    form.querySelector('[data-dictation]').onclick=()=>{
+      const answer=form.elements.dictation.value.trim();if(!answer)return;
+      const clean=x=>Correcao.normalize(x).replace(/[,.!?]/g,'');
+      form.querySelector('[data-dictation-result]').textContent=clean(answer)===clean(text)?'Ditado confere.':'Compare com a transcrição: '+text;
+    };
     form.onsubmit=e=>{e.preventDefault();const response=form.elements.response.value.trim();if(!response)return;form.querySelector('[role=status]').textContent='Resposta esperada: '+answer+'. Compare pelo sentido.';log('Escuta '+(i+1)+' · resposta registrada: '+response);};
   });
 },
@@ -178,8 +226,12 @@ const screens={
     card('Evidências por competência','<p>Um acerto no diagnóstico oferece uma amostra de compreensão ou reconhecimento. Exercícios de frase oferecem prática guiada. Produção espontânea precisa de amostra livre e avaliação em conversa.</p><ul>'+
       content.diagnostic.map(([skill],i)=>`<li>${skill}: ${escape(state().diagnostic[i]?.status||'sem amostra')}</li>`).join('')+'</ul>')+
     card('Mapa curricular',content.curriculum.map(([level,pre,topics,task,goal])=>`<details><summary>${level}</summary><p>Pré-requisito: ${pre}.</p><p>${topics}</p><p>Aplicação: ${task}</p><p>Critério: ${goal}</p></details>`).join(''))+
-    card('Backup e continuidade','<p>Exporte antes de atualizar, apagar dados do site ou mudar de dispositivo. A importação substitui o progresso neste aparelho após confirmação.</p><div class="row"><button id="export">Exportar JSON</button><button id="import">Importar JSON</button><input hidden id="backup" type="file" accept=".json,application/json"><button id="report">Baixar relatório para Lyra</button></div>'));
+    card('Backup e continuidade','<p>Exporte antes de atualizar, apagar dados do site ou mudar de dispositivo. A importação substitui o progresso neste aparelho após confirmação.</p><div class="row"><button id="export">Exportar JSON</button><button id="import">Importar JSON</button><input hidden id="backup" type="file" accept=".json,application/json"><button id="report">Baixar relatório para Lyra</button><button id="copy-report">Copiar relatório</button></div>'));
   bind('#export','click',()=>download('lyra-progresso.json',JSON.stringify(state(),null,2),'application/json'));
+  bind('#copy-report','click',async()=>{
+    try {await navigator.clipboard.writeText(report());message('Relatório copiado.');}
+    catch {message('A área de transferência não está disponível. Use Baixar relatório.');}
+  });
   bind('#report','click',()=>download('lyra-relatorio.txt',report(),'text/plain;charset=utf-8'));
   bind('#import','click',()=>view.querySelector('#backup').click());
   bind('#backup','change',async e=>{
@@ -228,5 +280,177 @@ function drawDaily() {
     });
   });
 }
+
+
+function jumpList(items) {
+  return '<div class="jump-list">'+items.map(([label,dest])=>`<button data-jump="${dest}">${label}</button>`).join('')+'</div>';
+}
+function wireJumps() {
+  view.querySelectorAll('[data-jump]').forEach(button=>button.onclick=()=>go(button.dataset.jump));
+}
+function drawGuided(kind) {
+  const progress=state();
+  progress.guided??={lesson:null,review:null};
+  const today=Percurso.day();
+  const tracks=progress.personal?.tracks||{};
+  let session=progress.guided[kind];
+  if(kind==='review'&&(!session||(session.finishedOn&&session.finishedOn!==today))) {
+    const due=Estudo.pending(tracks,today);
+    session=due.length?Estudo.newSession(due.map(([id])=>Aulas.review(id,tracks[id].attempts)),due.map(([id])=>tracks[id].attempts)):null;
+  } else if(kind==='lesson'&&!session)session=Estudo.newSession();
+  if(!session){heading('Revisão guiada','<p>Nenhuma frase com revisão vencida hoje.</p>');return;}
+  progress.guided[kind]=session;save();
+  if(session.finishedOn){
+    heading(kind==='lesson'?'Aula concluída':'Revisão registrada',card('Suas respostas','<ol>'+session.done.map(x=>`<li><strong>${escape(x.answer)}</strong><p>${escape(x.detail)}</p></li>`).join('')+'</ol>')+jumpList([['Ver próximas revisões','Sessão diária'],['Voltar para Hoje','Início']]));
+    wireJumps();return;
+  }
+  const item=Estudo.task(session);
+  const last=session.attempts.at(-1);
+  const feedback=last?`<div class="feedback ${last.status}" role="status"><strong>${last.status==='correct'?'Resposta aceita':last.status==='unassessed'?'Sem avaliação conclusiva':'Revise sua resposta'}</strong><p>${escape(last.status==='retry'&&session.hints<2?last.hint:last.detail)}</p>${last.correction&&session.hints>=2?'<p>'+escape(last.correction)+'</p>':''}</div>`:'';
+  const options=item.choices||item.blocks||[];
+  heading(kind==='lesson'?'Anatomy of Words and Sentences':'Revisão guiada',
+    `<section class="study"><div class="step"><span>${Aulas.phases[item.phase]}</span><span>${session.done.length+1}/${session.ids.length}</span></div>
+    <progress max="${session.ids.length}" value="${session.done.length}"></progress><h2>${escape(item.prompt)}</h2>
+    <form id="practice-answer">${options.length?'<div class="row chips">'+options.map((o,i)=>`<button type="button" data-option="${i}">${escape(o)}</button>`).join('')+'</div>':''}
+    <label>Sua resposta<textarea name="answer" maxlength="600" required>${escape(session.draft)}</textarea></label>
+    <div class="row"><button class="primary" type="submit">Conferir resposta</button><button type="button" id="hint">Pedir dica</button></div></form>
+    ${session.hints?`<p class="muted">${escape(session.hints===1?item.hint:(item.answers[0]||item.example))}</p>`:''}
+    ${feedback}<div class="row">${last&&last.status!=='retry'?'<button id="next-step">Continuar</button>':''}
+    ${last?.status==='retry'&&session.hints>=2?'<button id="next-step">Registrar e continuar</button>':''}
+    ${last?.status==='unassessed'?'<button id="ask-ai">Avaliar com IA</button>':''}</div><p id="ai-state" role="status"></p></section>`);
+  const input=view.querySelector('textarea');
+  input.oninput=()=>{session.draft=input.value;save();};
+  view.querySelectorAll('[data-option]').forEach(button=>button.onclick=()=>{
+    const value=options[Number(button.dataset.option)];
+    input.value=item.choices?value:[input.value.trim(),value].filter(Boolean).join(' ').slice(0,600);
+    input.oninput();input.focus();
+  });
+  function add(result,source,answer) {
+    session.attempts.push({answer,status:result.status,source,detail:result.detail,hint:result.hint||item.hint,correction:result.correction||''});
+    if(session.attempts.length>20)session.attempts.shift();
+    save();drawGuided(kind);
+  }
+  bind('#practice-answer','submit',e=>{
+    e.preventDefault();
+    const answer=input.value.trim();if(answer)add(Correcao.assess(answer,item),'local',answer);
+  });
+  bind('#hint','click',()=>{session.hints=Math.min(2,session.hints+1);save();drawGuided(kind);});
+  bind('#next-step','click',()=>{
+    if(!last)return;
+    if(last.answer!==input.value.trim()){message('Confira a resposta editada antes de continuar.');return;}
+    const p=progress.personal??{tracks:{},session:null};
+    Estudo.finishAttempt(session,item,last,last.status,session.hints>0||session.attempts.length>1||(kind==='lesson'&&item.phase<2)||!!item.blocks||!!item.choices,p.tracks);
+    progress.personal=p;
+    if(session.finishedOn)log(kind==='lesson'?'Aula guiada concluída':'Revisão guiada concluída');else save();
+    drawGuided(kind);
+  });
+  bind('#ask-ai','click',async e=>{
+    if(last.answer!==input.value.trim()){message('Confira a resposta editada primeiro.');return;}
+    const button=e.currentTarget, status=view.querySelector('#ai-state');
+    button.disabled=true;status.textContent='Avaliando sua frase…';
+    try {
+      const {feedback}=await LyraIA.request('assess',item.prompt,last.answer);
+      if(button.isConnected)add(feedback,'ia',last.answer);
+    } catch(error){status.textContent=error.message;}finally{button.disabled=false;}
+  });
+}
+let flashIndex=0;
+function drawFlashcards() {
+  const [word,translation,kind,chunk,example]=content.vocab[flashIndex];
+  heading('Flashcards',card(example.replace(new RegExp(word.replace(/[.*+?^$${}()|[\]\\]/g,'\\$&'),'i'),'_____'),
+    `<p>Recupere o significado de <strong>${word}</strong> neste contexto.</p><details><summary>Revelar significado</summary><p>${translation} · ${kind} · ${chunk}</p></details><div class="row"><button id="hear-word">Ouvir exemplo</button><button id="next-card">Próximo</button></div>`));
+  bind('#hear-word','click',()=>speak(example,0.85));
+  bind('#next-card','click',()=>{flashIndex=(flashIndex+1)%content.vocab.length;drawFlashcards();});
+}
+function drawAI() {
+  heading('Configurar IA','<p>O Worker recebe a atividade atual e a frase que você enviar. Seu histórico e backups ficam no dispositivo. O código de acesso vale nesta sessão do navegador.</p>'+
+    '<form class="card" id="ai-form"><label>URL HTTPS do Worker<input type="url" name="url" required></label><label>Código pessoal<input name="token" type="password" required autocomplete="off"></label><button>Conectar e verificar limite</button></form>'+
+    '<p id="connection" role="status">'+(LyraIA.config()?'Cloudflare Workers AI configurado nesta sessão.':'IA desconectada. A correção local está ativa.')+'</p><button id="disconnect">Desconectar IA</button>');
+  bind('#disconnect','click',()=>{LyraIA.disconnect();drawAI();});
+  bind('#ai-form','submit',async e=>{
+    e.preventDefault();const form=e.target,status=view.querySelector('#connection'), button=form.querySelector('button');
+    button.disabled=true;
+    try {
+      LyraIA.connect(form.elements.url.value,form.elements.token.value);
+      const info=await LyraIA.request('status');
+      form.reset();status.textContent=`Cloudflare Workers AI conectado. ${info.used}/${info.limit} solicitações iniciadas hoje (UTC).`;
+    } catch(error){LyraIA.disconnect();status.textContent=error.message;}finally{button.disabled=false;}
+  });
+}
+let conversation={context:'Travel',question:'Where are you going today?'};
+function drawConversation() {
+  heading('Conversar com Lyra','<label>Situação<select id="scene"><option>Travel</option><option>Work</option><option>Restaurant</option></select></label>'+
+    `<form id="dialogue" class="card"><h2>${escape(conversation.question)}</h2>${field('Responda em inglês','response')}<button>Enviar à Lyra</button><p id="chat-result" role="status"></p></form>`+
+    jumpList([['Configurar IA','Configurar IA'],['Abrir roteiro de voz','Fala']]));
+  wireJumps();
+  const picker=view.querySelector('#scene');picker.value=conversation.context;
+  picker.onchange=()=>{conversation={context:picker.value,question:{Travel:'Where are you going today?',Work:'What do you do at work?',Restaurant:'What would you like to order?'}[picker.value]};drawConversation();};
+  bind('#dialogue','submit',async e=>{
+    e.preventDefault();
+    const form=e.target, answer=form.elements.response.value.trim(), button=form.querySelector('button'), status=view.querySelector('#chat-result');
+    if(!answer||answer.length>600){status.textContent='Escreva de 1 a 600 caracteres.';return;}
+    button.disabled=true;status.textContent='Lyra está lendo sua resposta…';
+    try {
+      const {feedback}=await LyraIA.request('conversation',conversation.context+' | '+conversation.question,answer);
+      if(!button.isConnected)return;
+      status.textContent=[feedback.detail,feedback.correction].filter(Boolean).join(' ');
+      if(feedback.next){
+        conversation.question=feedback.next;
+        form.querySelector('h2').textContent=feedback.next;
+        form.elements.response.value='';
+      }
+    } catch(error){status.textContent=error.message;}finally{button.disabled=false;}
+  });
+}
+
+function drawBuilder() {
+  heading('Construir e transformar',`<section class="card"><label>Sujeito<select id="person">${Aulas.subjects.map(([who],i)=>`<option value="${i}">${who}</option>`).join('')}</select></label>
+    <label>Ação<select id="verb">${Aulas.verbs.map(([verb,,,rest],i)=>`<option value="${i}">${verb} · ${rest}</option>`).join('')}</select></label>
+    <label>Tempo<select id="tense"><option value="simple">Presente simples</option><option value="continuous">Presente contínuo</option><option value="future">Plano com going to</option></select></label>
+    <label>Forma<select id="form"><option value="positive">Afirmação</option><option value="negative">Negação</option><option value="question">Pergunta</option></select></label>
+    <label>Modo<select id="mode"><option value="free">Explorar</option><option value="challenge">Desafio</option></select></label>
+    <p id="assembled" class="row" aria-label="Frase"></p><p id="builder-guide"></p><div id="challenge"></div></section>`);
+  const controls=[...view.querySelectorAll('select')];
+  const blocks=tokens=>tokens.map(([w,c])=>`<span class="${c}">${escape(w)}</span>`).join('');
+  function draw() {
+    const [who,verb,tense,form,mode]=controls.map(x=>x.value);
+    const tokens=Aulas.transform(Number(who),Number(verb),tense,form);
+    const preview=view.querySelector('#assembled'), lab=view.querySelector('#challenge');
+    preview.innerHTML=mode==='free'?blocks(tokens):'';
+    view.querySelector('#builder-guide').textContent=tense==='simple'?'Nas perguntas e negativas, do ou does acompanha a forma-base do verbo.':'A forma de be concorda com o sujeito e pode mudar de posição na pergunta.';
+    lab.innerHTML='';
+    if(mode==='free')return;
+    const slots=[...tokens].reverse(), picked=[];
+    for(const [word] of slots) {
+      const button=document.createElement('button');
+      function add() {
+        if(button.disabled)return;
+        picked.push(slots.indexOf(slot));button.disabled=true;
+        preview.textContent=picked.map(i=>slots[i][0]).join(' ');
+      }
+      const slot=slots.find(entry=>entry[0]===word);
+      button.type='button';button.textContent=word;button.draggable=true;button.onclick=add;
+      button.ondragstart=e=>e.dataTransfer.setData('text/plain',String(slots.indexOf(slot)));
+      lab.append(button);
+    }
+    preview.ondragover=e=>e.preventDefault();
+    preview.ondrop=e=>{
+      e.preventDefault();
+      const index=Number(e.dataTransfer.getData('text/plain'));
+      if(Number.isInteger(index)&&index>=0&&index<slots.length)lab.children[index].click();
+    };
+    preview.textContent='Toque nos blocos ou arraste para cá.';
+    const check=document.createElement('button'), reset=document.createElement('button'), result=document.createElement('p');
+    check.textContent='Conferir montagem';reset.textContent='Limpar';
+    result.setAttribute('role','status');
+    check.onclick=()=>{
+      const answer=picked.map(i=>slots[i][0]).join(' '), model=tokens.map(t=>t[0]).join(' ');
+      result.textContent=picked.length!==slots.length?'Use todos os blocos.':answer===model?'Ordem correta.':'Revise a posição do sujeito e do auxiliar.';
+    };
+    reset.onclick=draw;lab.append(check,reset,result);
+  }
+  controls.forEach(select=>select.onchange=draw);draw();
+}
+
 theme();render();
 if(Progress.warning)message(Progress.warning);

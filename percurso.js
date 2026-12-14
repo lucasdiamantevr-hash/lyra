@@ -1,11 +1,5 @@
 const Percurso = (() => {
-  const scores = [
-    ['Afirmações curtas, estrutura gramatical',4,4], ['Reconhecimento de perguntas',3,5],
-    ['Escolha entre DO e ARE',8,8], ['Produção independente de perguntas',2,5],
-    ['Transformação de afirmações em perguntas',5,6], ['Produção de negativas',2,6],
-    ['Reconhecimento de negativas',6,8], ['Classes isoladas em inglês',4,9],
-    ['Classes em contexto, português',8,9], ['Classes em contexto, inglês',8,9]
-  ];
+  const scores = [];
   const targets = [
     ['am-work','I am work.','I work.','Para descrever uma rotina, use work como verbo principal. Para uma ação em andamento, use I am working.', 'I | work | at my store', 'Corrija a frase para descrever uma rotina.',[
       ['Diga que você estuda inglês em casa.','I study English at home.'],
