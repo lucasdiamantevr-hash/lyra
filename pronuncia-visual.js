@@ -35,6 +35,7 @@ const PronunciaVisual = (() => {
     palatal:['Palato duro','Em j/q/x, mantenha a ponta baixa. A frente da língua se aproxima do palato duro. Em q, solte com mais ar.',213,69],
     retroflex:['Região pós-alveolar','Em zh/ch/sh, eleve a ponta da língua perto da região indicada. Em ch, solte com mais ar.',285,83],
     nasal:['Véu palatino','Para ng, faça o contato atrás, com o dorso da língua. Para n, o contato é anterior, perto dos dentes.',128,88],
+    open:['Vogal aberta','Para a, abaixe a mandíbula, deixe a língua baixa e mantenha os lábios sem arredondamento.',344,120],
     rounded:['Lábios','Em ü, mantenha a língua na posição de i e arredonde os lábios. A vogal japonesa う usa uma compressão mais discreta.',344,105]
   };
   function mouth(canvas,key) {
@@ -47,15 +48,16 @@ const PronunciaVisual = (() => {
     c.moveTo(85,157);c.bezierCurveTo(80,125,89,92,125,83);
     c.bezierCurveTo(183,48,270,55,315,85);
     c.bezierCurveTo(328,89,335,94,347,101);
-    c.moveTo(347,117);c.bezierCurveTo(329,131,306,142,265,151);
+    c.moveTo(347,key==='open'?131:117);c.bezierCurveTo(329,139,306,149,265,151);
     c.bezierCurveTo(215,163,138,166,85,157);c.stroke();
     c.fillStyle='#e6a0a8';c.beginPath();
     c.moveTo(91,152);
     if(key==='palatal')c.bezierCurveTo(149,143,182,87,228,94);
     else if(key==='nasal')c.bezierCurveTo(112,111,137,93,174,106);
+    else if(key==='open')c.bezierCurveTo(140,151,194,146,235,145);
     else c.bezierCurveTo(140,140,185,116,222,119);
     if(key==='retroflex')c.quadraticCurveTo(263,120,281,91);
-    else c.quadraticCurveTo(267,120,296,130);
+    else c.quadraticCurveTo(267,key==='open'?148:120,296,key==='open'?145:130);
     c.quadraticCurveTo(190,169,91,152);c.fill();
     if(key==='rounded'){c.strokeStyle='#9c4b64';c.beginPath();c.ellipse(345,108,13,19,0,-1,1);c.stroke();}
     c.beginPath();c.arc(x,y,7,0,Math.PI*2);c.fillStyle='#5947a2';c.fill();

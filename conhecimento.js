@@ -43,9 +43,9 @@ const Conhecimento = (() => {
     ['Registro técnico','Service notes','Registre sintoma, condições, hipóteses, teste e resultado observado.']
   ];
   function home() {
-    heading('Biblioteca','<section class="library-intro"><div><h2>Medicina Chinesa e tecnologia</h2><p>Explore conceitos e pratique vocabulário em três idiomas.</p></div><img src="arte-mapa.svg" alt="" width="480" height="210"></section>'+
+    heading('Biblioteca','<section class="library-intro"><div><h2>Medicina Chinesa e tecnologia</h2><p>Explore conceitos e pratique vocabulário em três idiomas.</p></div>'+Editorial.art('mtc','Livro aberto com ramos de plantas')+'</section>'+
       jumpList([['Mapa dos Cinco Movimentos','Cinco Movimentos'],['Atlas Zang Fu','Atlas Zang Fu'],['Banco de tecnologia','Tecnologia'],['Simulações em inglês','Simuladores']])+
-      '<h2>Fundamentos de Medicina Chinesa</h2>'+basics.map(([hz,py,pt,en,copy])=>`<details class="library-entry"><summary>${pt} · <span lang="zh-Hans">${hz}</span></summary><p>${py} · <span lang="en">${en}</span></p><p>${copy}</p></details>`).join(''));
+      '<h2>Fundamentos de Medicina Chinesa</h2>'+basics.map(([hz,py,pt,en,copy])=>`<details class="library-entry"><summary>${pt} · <span lang="zh-Hans">${hz}</span></summary><p>${py} · <span lang="en">${en}</span></p><p>${copy}</p>${Editorial.art(hz==='阴阳'?'yin-yang':hz==='经络'?'acupuntura':hz==='脏腑'?'zang-fu':'mtc')}</details>`).join(''));
     wireJumps();
   }
   function fases(){
@@ -56,26 +56,44 @@ const Conhecimento = (() => {
       const step=Number(view.querySelector('#cycle').value);
       const path=coords.map((pt,i)=>{
         const q=coords[(i+step)%5], dx=q[0]-pt[0],dy=q[1]-pt[1], d=Math.hypot(dx,dy);
-        return `<line x1="${pt[0]+dx*32/d}" y1="${pt[1]+dy*32/d}" x2="${q[0]-dx*35/d}" y2="${q[1]-dy*35/d}" marker-end="url(#lyra-arrow)"/>`;
+        return `<line opacity="${i===selected||((i+step)%5)===selected?1:.33}" x1="${pt[0]+dx*32/d}" y1="${pt[1]+dy*32/d}" x2="${q[0]-dx*35/d}" y2="${q[1]-dy*35/d}" marker-end="url(#lyra-arrow)"/>`;
       }).join('');
-      view.querySelector('#phase-map').innerHTML=`<svg role="img" aria-label="Ciclo de ${step===1?'geração':'controle'}" viewBox="0 0 410 350" style="max-width:460px;width:100%"><defs><marker id="lyra-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 10 5 0 10Z" fill="currentColor"/></marker></defs><g stroke="currentColor" stroke-width="2">${path}</g>${phases.map(([pt,hz],i)=>`<g data-phase="${i}" style="cursor:pointer"><circle cx="${coords[i][0]}" cy="${coords[i][1]}" r="30" fill="${selected===i?'#66528d':'#373952'}"/><text x="${coords[i][0]}" y="${coords[i][1]+7}" fill="#fff" text-anchor="middle" font-size="22">${hz}</text></g>`).join('')}</svg><div class="row">${phases.map(([pt],i)=>`<button data-phase="${i}" aria-pressed="${selected===i}">${pt}</button>`).join('')}</div>`;
+      view.querySelector('#phase-map').innerHTML=`<svg role="img" aria-label="Ciclo de ${step===1?'geração':'controle'}" viewBox="0 0 410 350" style="max-width:460px;width:100%"><defs><marker id="lyra-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 10 5 0 10Z" fill="currentColor"/></marker></defs><g stroke="currentColor" stroke-width="2">${path}</g>${phases.map(([pt,hz],i)=>`<g data-phase="${i}" style="cursor:pointer"><circle cx="${coords[i][0]}" cy="${coords[i][1]}" r="30" fill="${selected===i?'#4b745b':'#334b40'}"/><text x="${coords[i][0]}" y="${coords[i][1]+7}" fill="#fff" text-anchor="middle" font-size="22">${hz}</text></g>`).join('')}</svg><div class="row">${phases.map(([pt],i)=>`<button data-phase="${i}" aria-pressed="${selected===i}">${pt}</button>`).join('')}</div>`;
       view.querySelectorAll('[data-phase]').forEach(x=>x.onclick=()=>{selected=Number(x.dataset.phase);draw();view.querySelector('button[data-phase="'+selected+'"]').focus();});
       const [pt,hz,py,en,season,system]=phases[selected];
-      view.querySelector('#phase-detail').innerHTML=`<section class="library-entry"><h2>${pt} · ${hz}</h2><p>${py} · ${en}</p><p>${season} · ${system}</p><p lang="en">${en} ${step===1?'generates':'controls'} ${phases[(selected+step)%5][3]} in this traditional model.</p></section>`;
+      view.querySelector('#phase-detail').innerHTML=`<section class="library-entry atlas-feature">${Editorial.art(Editorial.phaseArt[selected],pt)}<div><h2>${pt} · ${hz}</h2><p>${py} · ${en}</p><p>${season} · ${system}</p><p lang="en">${en} ${step===1?'generates':'controls'} ${phases[(selected+step)%5][3]} in this traditional model.</p></div></section>`;
     }
     bind('#cycle','change',draw);draw();
     const options=view.querySelector('#phase-options');
     phases.forEach(([pt],i)=>{const b=document.createElement('button');b.textContent=pt;b.onclick=()=>{view.querySelector('#phase-answer').textContent=i===2?'Correto. Madeira controla Terra.':'Compare no ciclo de controle e tente novamente.';};options.append(b);});
   }
   function atlas(){
-    heading('Atlas Zang Fu','<p>Explore as correspondências dos cinco sistemas Zang e seus pares Fu no modelo tradicional.</p>'+
-      organs.map(([hz,py,pt,en,phase,theme,pair])=>`<details class="library-entry"><summary>${pt} · ${hz}</summary><p>${py} · ${en} · ${phases[phase][0]}</p><p>${theme}</p><p>Par tradicional: ${pair}</p></details>`).join('')+
-      jumpList([['Explorar as correspondências no mapa','Cinco Movimentos']]));
-    wireJumps();
+    heading('Atlas Zang Fu','<p>Diagrama simbólico dos sistemas no modelo tradicional.</p><div id="organ-map"></div><div id="organ-detail"></div>'+jumpList([['Explorar as correspondências no mapa','Cinco Movimentos']]));
+    let index=0;
+    const coords=[[300,49],[489,129],[423,289],[177,289],[111,129]];
+    function draw(){
+      const [hz,py,pt,en,phase,theme,pair]=organs[index];
+      const nodes=coords.map(([x,y],i)=>`<g data-node="${i}"><path d="M300 175 ${x} ${y}" stroke="${i===index?'#416c53':'#bac7b2'}" stroke-width="${i===index?4:1.5}"/><circle cx="${x}" cy="${y}" r="28" fill="${i===index?'#365843':'#77947c'}"/><text x="${x}" y="${y+8}" text-anchor="middle" font-size="23" fill="#fff">${organs[i][0]}</text></g>`).join('');
+      view.querySelector('#organ-map').innerHTML=`<svg class="atlas-diagram" viewBox="0 0 600 335" role="img" aria-label="Relações de ${pt}"><rect width="600" height="335" rx="20" fill="#eff1e4"/>${nodes}<circle cx="300" cy="175" r="55" fill="#e2e8d6" stroke="#67846a" stroke-width="2"/><text x="300" y="182" font-size="24" text-anchor="middle" fill="#2e4c3c">脏腑</text></svg><div class="row atlas-controls">${organs.map((o,i)=>`<button data-node="${i}" aria-pressed="${index===i}">${o[2]}</button>`).join('')}</div>`;
+      view.querySelector('#organ-detail').innerHTML=`<section class="atlas-feature">${Editorial.art(Editorial.phaseArt[phase],phases[phase][0])}<div><h2>${pt} · ${hz}</h2><div class="row"><span>${py}</span><span lang="en">${en}</span><span>${phases[phase][0]}</span></div><p>${theme}</p><p>Par tradicional: ${pair}</p><details><summary>Mapa semântico multilíngue</summary><div class="row atlas-controls"><button data-meaning="0">Hanzi</button><button data-meaning="1">Pinyin</button><button data-meaning="2">Português</button><button data-meaning="3">Inglês</button><button data-meaning="4">Movimento</button></div><p id="semantic-node" role="status">Selecione uma relação.</p></details></div></section>`;
+      const meanings=[`${hz} · caracter usado para ${pt} neste atlas.`,`${py} · leitura em mandarim.`,`${pt} · termo em português.`,`${en} · termo em inglês.`,`${phases[phase][0]} · correspondência tradicional do sistema.`];
+      view.querySelectorAll('[data-meaning]').forEach(b=>b.onclick=()=>{view.querySelector('#semantic-node').textContent=meanings[Number(b.dataset.meaning)];});
+      view.querySelectorAll('[data-node]').forEach(node=>node.onclick=()=>{index=Number(node.dataset.node);draw();view.querySelector('button[data-node="'+index+'"]').focus();});
+    }
+    draw();wireJumps();
   }
   function tech(){
-    heading('Biblioteca de tecnologia',hardware.map(([name,en,copy])=>`<details class="library-entry"><summary>${name} · <span lang="en">${en}</span></summary><p>${copy}</p></details>`).join('')+jumpList([['Treinar atendimento e diagnóstico inicial','Simuladores']]));
-    wireJumps();
+    heading('Biblioteca de tecnologia',Editorial.art('tecnologia','Computador aberto com um traço de diagnóstico no monitor')+
+      '<h2>Explore uma placa-mãe</h2><div id="hardware-map"></div><div id="hardware-detail" role="status"></div>'+
+      hardware.map(([name,en,copy])=>`<details class="library-entry"><summary>${name} · <span lang="en">${en}</span></summary><p>${copy}</p></details>`).join('')+jumpList([['Treinar atendimento e diagnóstico inicial','Simuladores']]));
+    const nodes=[['Processador',0,298,167,88,89],['Memória RAM',1,416,154,48,148],['Slot de expansão',5,290,266,203,25]];
+    function draw(i){
+      const [label,ref]=nodes[i], [,en,copy]=hardware[ref];
+      view.querySelector('#hardware-map').innerHTML=`<svg class="atlas-diagram" viewBox="0 0 600 360" role="img" aria-label="Placa-mãe esquemática com ${label} destacado"><use href="atlas-ilustracoes.svg#componentes" width="600" height="360"/>${nodes.map(([name,,x,y,w,h],n)=>`<rect data-node="${n}" x="${x-w/2}" y="${y-h/2}" width="${w}" height="${h}" rx="6" fill="transparent" stroke="${n===i?'#9a4e28':'#f3ede0'}" stroke-width="${n===i?5:2}"><title>${name}</title></rect>`).join('')}</svg><div class="row atlas-controls">${nodes.map(([name],n)=>`<button data-node="${n}" aria-pressed="${n===i}">${name}</button>`).join('')}</div>`;
+      view.querySelector('#hardware-detail').innerHTML=`<h3>${label}${i===2?' · Expansion slot':' · '+en}</h3><p>${i===2?'O slot representado conecta placas adicionais. Consulte o manual para confirmar o padrão e a compatibilidade.':copy}</p>`;
+      view.querySelectorAll('[data-node]').forEach(n=>n.onclick=()=>{const next=Number(n.dataset.node);draw(next);view.querySelector('button[data-node="'+next+'"]').focus();});
+    }
+    draw(0);wireJumps();
   }
   let scenario=0, round=0;
   const cases=[
@@ -91,7 +109,7 @@ const Conhecimento = (() => {
   function sim(){
     const [title,opening,steps]=cases[scenario], [task,model,response]=steps[round]||[];
     heading('Simulações em inglês','<label>Cenário<select id="sim-type"><option value="0">Entrevista fictícia</option><option value="1">Atendimento técnico</option></select></label>'+
-      card(title,`<p lang="en">${opening}</p><button id="sim-speak">Ouvir relato</button>${task?`<p>${task}</p><form id="sim-form">${field('Sua pergunta','response')}<button>Conferir</button></form><p id="sim-result" role="status"></p><details><summary>Ver modelo</summary><p lang="en">${model}</p></details><button id="sim-next" disabled>Próxima pergunta</button>`:'<p>Entrevista concluída.</p><button id="sim-next">Recomeçar cenário</button>'}`));
+      card(title,`${Editorial.art(scenario===0?'acupuntura':'componentes')}<p lang="en">${opening}</p><button id="sim-speak">Ouvir relato</button>${task?`<p>${task}</p><form id="sim-form">${field('Sua pergunta','response')}<button>Conferir</button></form><p id="sim-result" role="status"></p><details><summary>Ver modelo</summary><p lang="en">${model}</p></details><button id="sim-next" disabled>Próxima pergunta</button>`:'<p>Entrevista concluída.</p><button id="sim-next">Recomeçar cenário</button>'}`));
     view.querySelector('#sim-type').value=String(scenario);
     bind('#sim-type','change',e=>{scenario=Number(e.target.value);round=0;sim();});
     bind('#sim-speak','click',()=>speak(opening,0.85));

@@ -81,8 +81,9 @@ const screens={
   const lesson=state().guided?.lesson;
   const due=Estudo.pending(state().personal?.tracks||{},Percurso.day()).length+dueErrors().length;
   const action=due?'Começar revisão':lesson?.finishedOn?'Explorar os laboratórios':lesson?'Retomar aula':'Começar aula';
-  heading('Seu estudo de hoje',`<section class="lyra-hero"><div class="hero-copy"><p class="eyebrow">INGLÊS A1 · PRÓXIMA SESSÃO</p><h2>Anatomy of Words and Sentences</h2><p>Identifique o papel de cada palavra e construa frases sobre trabalho, trilhas e viagens.</p><button id="today">${action}</button><p><small>${lesson?.done.length||0} de 8 atividades registradas</small></p></div><img src="arte-constelacao.svg" alt="" width="540" height="410"></section>
+  heading('Seu estudo de hoje',`<section class="lyra-hero editorial-hero"><div class="hero-copy"><p class="eyebrow">INGLÊS A1 · PRÓXIMA SESSÃO</p><h2>Anatomy of Words and Sentences</h2><p>Identifique o papel de cada palavra e construa frases sobre trabalho, trilhas e viagens.</p><button id="today">${action}</button><p><small>${lesson?.done.length||0} de 8 atividades registradas</small></p></div>${Editorial.art('jornada','Um livro aberto ao pé de uma trilha entre montanhas')}</section>
     <div class="study-links"><button id="today-plan">${dailyPlan().filter(x=>x.on).map(x=>x.label+' '+x.minutes+' min').join(' · ')||'Organizar idiomas de hoje'}</button><button id="today-review">${due===1?'1 revisão pendente':due+' revisões pendentes'}</button><button id="today-mentor">Conversar com Lyra</button></div>`);
+  view.insertAdjacentHTML('beforeend','<section class="editorial-divider"><h2>Explore a Lyra</h2>'+Editorial.atlasLinks()+'</section>');wireJumps();
   bind('#today','click',()=>go(due?'Plano de revisão':lesson?.finishedOn?'Laboratórios':'Aula guiada'));
   bind('#today-plan','click',()=>go('Rotina'));
   bind('#today-review','click',()=>go('Plano de revisão'));bind('#today-mentor','click',()=>go('Conversa'));
@@ -93,14 +94,14 @@ const screens={
 'Tecnologia'(){Conhecimento.tech();},
 'Simuladores'(){Conhecimento.sim();},
 'Central Lyra'(){
-  heading('Lyra',`<div class="mentor"><img src="arte-simbolo.svg" alt=""><p>Pratique uma conversa em inglês e receba feedback na situação escolhida.</p></div>`+
+  heading('Lyra',`<div class="mentor editorial-mentor">${Editorial.art('lyra','Retrato editorial da mentora Lyra')}<p>Pratique uma conversa em inglês e receba feedback na situação escolhida.</p></div>`+
     jumpList([['Conversar com Lyra','Conversa'],['Configurar IA','Configurar IA'],['Meu progresso','Meu progresso']]));
   wireJumps();
 },
 'Aula guiada'(){drawGuided('lesson');},
 'Revisão guiada'(){drawGuided('review');},
 'Mapa do curso'(){
-  heading('Curso', '<ol class="roadmap">'+Aulas.outline.map(([title,goal],i)=>`<li><h2>${title}</h2><p>${goal}</p>${i===0?'<button id="take-lesson">Abrir aula guiada</button>':'<small>Prevista no currículo</small>'}</li>`).join('')+'</ol>'+jumpList([['Ver níveis A1 a C2','Progresso'],['Ver diagnóstico','Diagnóstico'],['Ler aula original','Aula A1'],['Laboratórios e pronúncia','Laboratórios']]));
+  heading('Curso', Editorial.section('ingles','Inglês','Percurso A1 e prática guiada.','Aula guiada')+Editorial.section('japones','Japonês','Vogais, duração e ritmo.','Pronúncia')+Editorial.section('mandarim','Mandarim','Pinyin, tons e vocabulário em contexto.','Pronúncia')+'<ol class="roadmap">'+Aulas.outline.map(([title,goal],i)=>`<li><h2>${title}</h2><p>${goal}</p>${i===0?'<button id="take-lesson">Abrir aula guiada</button>':'<small>Prevista no currículo</small>'}</li>`).join('')+'</ol>'+jumpList([['Ver níveis A1 a C2','Progresso'],['Ver diagnóstico','Diagnóstico'],['Ler aula original','Aula A1'],['Laboratórios e pronúncia','Laboratórios']]));
   wireJumps();bind('#take-lesson','click',()=>go('Aula guiada'));
 },
 'Laboratórios'(){
@@ -108,7 +109,7 @@ const screens={
   wireJumps();
 },
 'Plano de revisão'(){
-  heading('Revisar',jumpList([['Recuperar frases sem consultar','Revisão guiada'],['Revisões do diário','Revisão'],['Consultar diário de erros','Erros'],['Praticar com flashcards','Flashcards'],['Flashcards de pronúncia','Revisão de pronúncia']]));
+  heading('Revisar',Editorial.art('memoria','Circuito ilustrado de recuperação da memória')+jumpList([['Recuperar frases sem consultar','Revisão guiada'],['Revisões do diário','Revisão'],['Consultar diário de erros','Erros'],['Praticar com flashcards','Flashcards'],['Flashcards de pronúncia','Revisão de pronúncia']]));
   wireJumps();
 },
 'Rotina'(){
@@ -323,7 +324,7 @@ function jumpList(items) {
   return '<div class="jump-list">'+items.map(([label,dest])=>`<button data-jump="${dest}">${label}</button>`).join('')+'</div>';
 }
 function wireJumps() {
-  view.querySelectorAll('[data-jump]').forEach(button=>button.onclick=()=>go(button.dataset.jump));
+  view.querySelectorAll('[data-jump]').forEach(button=>button.onclick=()=>{if(button.dataset.pronuncia)Pronuncia.chooseLanguage(button.dataset.pronuncia);go(button.dataset.jump);});
 }
 function drawGuided(kind) {
   const progress=state();
@@ -398,7 +399,7 @@ function drawGuided(kind) {
 let flashIndex=0;
 function drawFlashcards() {
   const [word,translation,kind,chunk,example]=content.vocab[flashIndex];
-  heading('Flashcards',card(example.replace(new RegExp(word.replace(/[.*+?^$${}()|[\]\\]/g,'\\$&'),'i'),'_____'),
+  heading('Flashcards',Editorial.art('flashcards','Cartões de estudo em papel com um ramo botânico')+card(example.replace(new RegExp(word.replace(/[.*+?^$${}()|[\]\\]/g,'\\$&'),'i'),'_____'),
     `<p>Recupere o significado de <strong>${word}</strong> neste contexto.</p><details><summary>Revelar significado</summary><p>${translation} · ${kind} · ${chunk}</p></details><div class="row"><button id="hear-word">Ouvir exemplo</button><button id="next-card">Próximo</button></div>`));
   bind('#hear-word','click',()=>speak(example,0.85));
   bind('#next-card','click',()=>{flashIndex=(flashIndex+1)%content.vocab.length;drawFlashcards();});
@@ -420,7 +421,7 @@ function drawAI() {
 }
 let conversation={context:'Travel',question:'Where are you going today?'};
 function drawConversation() {
-  heading('Conversar com Lyra','<div class="mentor" id="mentor"><img src="arte-simbolo.svg" alt=""><p>Pratique um diálogo e revise a sua resposta.</p></div><label>Situação<select id="scene"><option>Travel</option><option>Work</option><option>Restaurant</option></select></label>'+
+  heading('Conversar com Lyra','<div class="mentor editorial-mentor" id="mentor">'+Editorial.art('lyra','Retrato editorial da mentora Lyra')+'<p>Pratique um diálogo e revise a sua resposta.</p></div><label>Situação<select id="scene"><option>Travel</option><option>Work</option><option>Restaurant</option></select></label>'+
     `<form id="dialogue" class="card"><h2>${escape(conversation.question)}</h2>${field('Responda em inglês','response')}<button>Enviar à Lyra</button><p id="chat-result" role="status"></p></form>`+
     jumpList([['Configurar IA','Configurar IA'],['Abrir roteiro de voz','Fala']]));
   wireJumps();

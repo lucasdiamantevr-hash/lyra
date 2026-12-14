@@ -38,7 +38,7 @@ const Pronuncia = (() => {
   function drawBase() {
     const pane=view.querySelector('#pronunciation-content');
     if(lang==='ja'){
-      pane.innerHTML=card('Vogais, ritmo e escrita',
+      pane.innerHTML=Editorial.art('japones','Paisagem com montanha e ramo florido')+card('Vogais, ritmo e escrita',
         '<p>Conte moras, unidades rítmicas curtas. Uma vogal longa ocupa duas. っ indica um fechamento breve antes da consoante seguinte. ん ocupa sua própria mora. O japonês tem padrões de altura que variam por variedade e palavra; pratique primeiro duração e ritmo com os modelos.</p>'+
         '<p>Hiragana e katakana representam sons. Use o rōmaji como apoio inicial e volte à escrita japonesa ao praticar.</p>'+
         vocabulary().slice(0,5).map(([,written,roman,,,guide,example])=>`<section class="phonetics-row"><h3 lang="ja">${written} <small>${roman}</small></h3><p>${guide}</p>${buttons(example)}</section>`).join('')+
@@ -50,12 +50,12 @@ const Pronuncia = (() => {
     }
     const [number,label,roman,points]=FoneticaDados.tones[tone];
     const sound=['妈','麻','马','骂','你好吗？'][tone];
-    pane.innerHTML=card('Como ler uma sílaba','<p><strong>qì</strong> combina a inicial <b>q</b>, a final <b>i</b> e o quarto tom. Em <b>hǎo</b>, h é a inicial, ao é a final e ˇ marca o terceiro tom. Uma sílaba pode começar diretamente pela final. Y e w também ajudam a escrever finais no início de sílabas.</p>')+
+    pane.innerHTML=Editorial.art('mandarim','Rolo de papel com pinceladas caligráficas decorativas')+card('Como ler uma sílaba','<p><strong>qì</strong> combina a inicial <b>q</b>, a final <b>i</b> e o quarto tom. Em <b>hǎo</b>, h é a inicial, ao é a final e ˇ marca o terceiro tom. Uma sílaba pode começar diretamente pela final. Y e w também ajudam a escrever finais no início de sílabas.</p>')+
       card('Tons do mandarim',`<label>Escolha o tom<select id="tones">${FoneticaDados.tones.map(([n,label],i)=>`<option value="${i}" ${i===tone?'selected':''}>${n==='0'?'Neutro':'Tom '+n} · ${label}</option>`).join('')}</select></label>
       <p><strong>${roman}</strong> · ${label}</p><canvas id="tone" width="400" height="180" role="img" aria-label="Trajetória esquemática: ${label}">${label}</canvas>
       <div class="row"><button id="animate-tone">Animar curva</button></div>${buttons(sound)}`)+
       card('Língua, lábios e sopro',
-        `<label>Posição da boca<select id="mouth-position"><option value="palatal">Palato · j/q/x</option><option value="retroflex">Ponta elevada · zh/ch/sh</option><option value="nasal">Dorso · final ng</option><option value="rounded">Lábios · ü</option></select></label>
+        `<label>Posição da boca<select id="mouth-position"><option value="palatal">Palato · j/q/x</option><option value="retroflex">Ponta elevada · zh/ch/sh</option><option value="nasal">Dorso · final ng</option><option value="rounded">Lábios arredondados · ü</option><option value="open">Mandíbula aberta · a</option></select></label>
         <canvas id="mouth" width="400" height="195" role="img" aria-label="Esquema lateral da boca e da língua">A descrição de articulação segue abaixo.</canvas><p id="mouth-guide"></p>
         <p>O p aspirado libera um sopro perceptível. Tente usar um pedaço de papel próximo aos lábios e compare 八 bā com 趴 pā. As letras do pinyin não têm sempre o valor que têm em português.</p>
         <details><summary>Iniciais do pinyin</summary>${FoneticaDados.initials.map(([names,place,detail,a,b])=>`<section class="phonetics-row"><h3>${names} · ${place}</h3><p>${detail}</p>${buttons(a,b)}</section>`).join('')}</details>
@@ -78,7 +78,7 @@ const Pronuncia = (() => {
     const entries=vocabulary(),entry=entries[choice]||entries[0];
     const [id,written,roman,pt,en,guide,example,meaning,association]=entry,saved=memory().saved.includes(id);
     const toneInfo=lang==='zh'?Fonetica.toneNumbers(roman):[];
-    pane.innerHTML=card(lang==='zh'?'Mandarim em Medicina Chinesa':'Palavras e ritmo',
+    pane.innerHTML=Editorial.art(Editorial.termArt[id]||(lang==='ja'?'japones':'mandarim'),pt)+card(lang==='zh'?'Mandarim em Medicina Chinesa':'Palavras e ritmo',
       `<label>Escolher termo<select id="pronunciation-word">${entries.map(([,text,pinyin,name],i)=>`<option value="${i}" ${i===choice?'selected':''}>${text} · ${pinyin} · ${name}</option>`).join('')}</select></label>
       <div class="phonetics-term"><strong lang="${lang==='zh'?'zh-Hans':'ja'}">${written}</strong><span>${roman}</span></div>
       <p>${pt} · <span lang="en">${en}</span></p><p>${guide}</p><p class="phonetics-association">${association}</p>${conceptCanvas(id)}
@@ -86,7 +86,8 @@ const Pronuncia = (() => {
       ${buttons(id==='particle'?example:(lang==='ja'?written.split(' / ')[0]:written))}
       <h3>Em contexto</h3><p lang="${lang==='zh'?'zh-Hans':'ja'}">${example}</p><p>${meaning}</p>${buttons(example)}
       <div class="row"><button id="mark-card" aria-pressed="${saved}">${saved?'Remover dos flashcards':'Adicionar aos flashcards'}</button><button id="practice-word">Ir para revisão auditiva</button></div>`)+
-      card('Compare com a sua voz',recordingControls());
+      card('Flashcard de recuperação',Editorial.fields(entry,lang))+card('Compare com a sua voz',recordingControls());
+    Editorial.wireAssociations();
     if(illustrated(id))PronunciaVisual.concept(pane.querySelector('.association-image'),id);
     bind('#pronunciation-word','change',e=>{choice=Number(e.target.value);draw();});
     bind('#mark-card','click',()=>{memory().saved=saved?memory().saved.filter(x=>x!==id):[...memory().saved,id];save();draw();});
@@ -155,7 +156,8 @@ const Pronuncia = (() => {
       ${q.result===null?'':`<p role="status">${q.result?'Correto.':'Compare com o modelo.'} <strong>${q.entry[1]} · ${q.entry[2]}</strong> · ${q.entry[3]}</p><p>${q.entry[5]}</p>${conceptCanvas(q.entry[0])}`}`;
     pane.innerHTML=card('Flashcards de pronúncia',`<label>Modalidade<select id="pronunciation-mode">${enabled.map(([id,name])=>`<option value="${id}" ${mode===id?'selected':''}>${name}</option>`).join('')}</select></label>
       <label class="row"><input id="only-saved" type="checkbox" ${savedOnly?'checked':''}>Somente meus flashcards</label>
-      <p class="muted">${due} cartões com revisão disponível nesta modalidade.</p>${task}${q?'<button id="next-pronunciation">Próximo cartão</button>':''}`);
+      <p class="muted">${due} cartões com revisão disponível nesta modalidade.</p>${task}${q?.result!==null&&q?Editorial.fields(q.entry,lang):''}${q?'<button id="next-pronunciation">Próximo cartão</button>':''}`);
+    Editorial.wireAssociations();
     const illustration=pane.querySelector('.association-image');
     if(illustration&&q)PronunciaVisual.concept(illustration,q.entry[0]);
     bind('#pronunciation-mode','change',e=>{mode=e.target.value;quiz=null;draw();});
@@ -173,5 +175,5 @@ const Pronuncia = (() => {
     quiz.heard=true;
     view.querySelectorAll('[data-answer],[data-recall]').forEach(b=>b.disabled=false);
   }
-  return {draw,openReview(){tab="quiz";draw();}};
+  return {draw,chooseLanguage(value){lang=value;tab='base';choice=0;quiz=null;mode='hanzi';},openReview(){tab="quiz";draw();}};
 })();

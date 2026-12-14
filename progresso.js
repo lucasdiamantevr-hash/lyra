@@ -22,6 +22,8 @@ const Progress = (() => {
     if(s.studyPlan!==undefined&&(!Array.isArray(s.studyPlan)||s.studyPlan.length!==3||
       new Set(s.studyPlan.map(x=>x?.id)).size!==3||!s.studyPlan.every(x=>x&&['en','ja','zh'].includes(x.id)&&
       typeof x.on==='boolean'&&Number.isInteger(x.minutes)&&x.minutes>=1&&x.minutes<=180&&Number.isInteger(x.rank)&&x.rank>=1&&x.rank<=3)))throw Error("Rotina inválida.");
+    if(s.associations!==undefined&&(!s.associations||typeof s.associations!=='object'||Array.isArray(s.associations)||
+      !Object.entries(s.associations).every(([id,text])=>[...FoneticaDados.zh,...FoneticaDados.ja].some(card=>card[0]===id)&&typeof text==='string'&&text.length<=280)))throw Error("Associações inválidas.");
     return s;
   }
   let state, warning='';
