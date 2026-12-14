@@ -1,6 +1,6 @@
 const Progress = (() => {
   const key = 'lyra-progress-v1';
-  const empty = () => ({version:1, theme:'dark', lesson:false, attempts:{}, diagnostic:{}, errors:{}, vocabulary:{}, history:[]});
+  const empty = () => ({version:1, theme:'light', lesson:false, attempts:{}, diagnostic:{}, errors:{}, vocabulary:{}, history:[]});
   function record(value) { return value && typeof value === 'object' && !Array.isArray(value); }
   function validate(s) {
     if (!record(s) || s.version !== 1 || !['light','dark'].includes(s.theme) ||
@@ -19,6 +19,9 @@ const Progress = (() => {
     if(s.guided!==undefined && (!s.guided || typeof s.guided!=='object' ||
       !['lesson','review'].every(k=>s.guided[k]===null||Estudo.valid(s.guided[k])))) throw Error('Sessão guiada inválida.');
     if(s.phonetics!==undefined&&!Fonetica.valid(s.phonetics))throw Error("Progresso de pronúncia inválido.");
+    if(s.studyPlan!==undefined&&(!Array.isArray(s.studyPlan)||s.studyPlan.length!==3||
+      new Set(s.studyPlan.map(x=>x?.id)).size!==3||!s.studyPlan.every(x=>x&&['en','ja','zh'].includes(x.id)&&
+      typeof x.on==='boolean'&&Number.isInteger(x.minutes)&&x.minutes>=1&&x.minutes<=180&&Number.isInteger(x.rank)&&x.rank>=1&&x.rank<=3)))throw Error("Rotina inválida.");
     return s;
   }
   let state, warning='';

@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 540 410">
+<title>Constelação Lyra, gravura editorial original</title>
+<defs><radialGradient id="sky"><stop stop-color="#4b3c6c"/><stop offset="1" stop-color="#212437"/></radialGradient></defs>
+<path fill="url(#sky)" d="M0 0h540v410H0z"/>
+<g fill="none" stroke="#a998ca" opacity=".38">
+<circle cx="280" cy="205" r="148"/><circle cx="280" cy="205" r="122"/><circle cx="280" cy="205" r="91"/>
+<ellipse cx="280" cy="205" rx="210" ry="70" transform="rotate(-31 280 205)"/>
+<ellipse cx="280" cy="205" rx="198" ry="59" transform="rotate(28 280 205)"/>
+</g>
+<g stroke="#ebd9ff" fill="none" stroke-width="1.4"><path d="m279 92-49 104 96-38-25 119-91 24 20-105"/><path d="m279 92 47 66"/></g>
+<g fill="#e7d9ff"><circle cx="279" cy="92" r="6"/><circle cx="230" cy="196" r="4"/><circle cx="326" cy="158" r="4"/><circle cx="301" cy="277" r="5"/><circle cx="210" cy="301" r="4"/><circle cx="63" cy="105" r="2"/><circle cx="447" cy="120" r="2"/><circle cx="432" cy="311" r="2"/><circle cx="140" cy="264" r="2"/><circle cx="378" cy="62" r="2"/></g>
+<path fill="#e6b778" d="m409 212 4 12 12 4-12 4-4 12-4-12-12-4 12-4Z"/>
+<path stroke="#b6a5da" opacity=".45" d="M38 365h464M38 355v20m58-13v6m58-6v6m58-6v6m58-13v20m58-13v6m58-6v6m58-6v6m58-13v20"/>
+</svg>

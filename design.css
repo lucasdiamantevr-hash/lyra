@@ -1,0 +1,89 @@
+:root{
+  --font-ui:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  --font-title:Manrope,Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  --space-1:.5rem;--space-2:.75rem;--space-3:1rem;--space-4:1.5rem;--space-5:2rem;
+  --radius-control:12px;--radius-panel:20px;--duration:180ms;
+  --bg:#10111c;--surface:#1e2235;--text:#f5f3ff;--muted:#c0bed2;--line:#44435b;
+  --accent:#c5afff;--active:#332548;--success:#85d9bc;--attention:#e6b778;
+}
+:root.light{
+  --bg:#f7f5ef;--surface:#fffefa;--text:#242438;--muted:#55526c;--line:#dad4e2;
+  --accent:#574187;--active:#ebe5f6;--success:#17614a;--attention:#714516;
+}
+html{scroll-padding-bottom:110px}
+body{font:16px/1.65 var(--font-ui);min-height:100dvh}
+header{background:var(--bg);max-width:1280px;position:relative;padding-bottom:12px;border-bottom:1px solid var(--line)}
+.brand{display:flex;gap:.65rem;align-items:center}
+.brand img{width:42px;height:42px;padding:5px;background:#242035;border-radius:12px}
+.brand-copy{display:grid;gap:0}
+header .brand-copy strong{font:800 26px/1.1 var(--font-title);letter-spacing:-.07em;color:var(--text)}
+header .brand-copy span{margin:0;font-size:.75rem;line-height:1.35;color:var(--muted)}
+.header-actions{display:flex;gap:.4rem;align-items:center}
+.header-actions button{font-size:.8rem;padding:.4rem .58rem;min-height:44px}
+.layout{max-width:1200px;gap:clamp(24px,5vw,65px)}
+main{max-width:890px}
+h1,h2,h3{font-family:var(--font-title);font-weight:760;letter-spacing:-.04em}
+h1{font-size:clamp(2rem,5.6vw,3.35rem);margin-bottom:1.35rem}
+h2{font-size:clamp(1.26rem,3.8vw,1.7rem);margin-block:0 .7rem}
+main>p{max-width:70ch}
+.card,.study{padding:clamp(16px,4vw,30px);border-radius:var(--radius-panel);margin-bottom:var(--space-3)}
+.card>h2{margin-block:0 .65rem}
+button,select,input,textarea{border-radius:var(--radius-control)}
+button{transition:background-color var(--duration),border-color var(--duration),transform var(--duration);font-weight:650}
+button:active:not(:disabled){transform:scale(.97)}
+nav button{display:grid;justify-items:center;align-content:center;gap:.2rem;line-height:1.15;font-size:.69rem;padding:.4rem 0;min-height:54px}
+nav button svg{width:20px;height:20px}
+nav button span{white-space:nowrap}
+:focus-visible{outline-offset:3px}
+.lyra-hero{display:grid;overflow:hidden;margin-bottom:var(--space-5);border-radius:24px;background:#232638;color:#f5f3ff}
+.hero-copy{padding:clamp(22px,5vw,44px)}
+.hero-copy .eyebrow{color:#d7c6fd}
+.hero-copy h2{font-size:clamp(1.85rem,6vw,3rem);line-height:1.04;max-width:14ch}
+.hero-copy p{color:#e1dded;max-width:36ch}
+.hero-copy button{background:#d2bfff;color:#211835}
+.lyra-hero img{width:100%;height:clamp(120px,32vw,220px);object-fit:cover;object-position:center 46%}
+.today-heading p{color:var(--muted);margin:0 0 1.2rem}
+.today-heading h1{margin-bottom:.4rem}
+.study-links{display:grid;gap:0}
+.study-links button{display:flex;align-items:center;justify-content:space-between;padding:14px 4px;background:none;border:0;border-bottom:1px solid var(--line);border-radius:0;text-align:left}
+.study-links button::after{content:'›';font-size:1.25rem;color:var(--accent)}
+.study-links button:hover{background:var(--active)}
+.jump-list button{padding:14px 16px}
+.roadmap{list-style:none;counter-reset:lessons;padding:0;margin:0}
+.roadmap li{position:relative;padding:0 0 25px 50px;counter-increment:lessons;border:0}
+.roadmap li::before{content:counter(lessons,decimal-leading-zero);position:absolute;left:0;top:0;width:34px;height:34px;display:grid;place-items:center;border:1px solid var(--line);border-radius:50%;background:var(--surface);color:var(--accent);font-size:.8rem}
+.roadmap li:not(:last-child)::after{content:'';position:absolute;left:17px;top:37px;bottom:4px;border-left:1px solid var(--line)}
+.roadmap p{color:var(--muted)}
+.lesson-stage{max-width:700px;margin-inline:auto}
+.lesson-stage .study{padding:clamp(16px,5vw,40px)}
+.lesson-stage textarea{min-height:100px}
+.lesson-stage .chips button{min-width:62px;border-color:var(--accent)}
+.lesson-stage .chips button[aria-pressed=true]{background:var(--active)}
+.feedback{background:var(--active);border-radius:0 12px 12px 0;animation:lyra-appear var(--duration) ease-out}
+.feedback del,.feedback ins{font-weight:700;text-decoration-thickness:2px}
+.feedback ins{text-decoration:none;color:var(--success)}
+.mentor{display:flex;align-items:center;gap:.8rem;margin-bottom:1rem}
+.mentor img{width:48px;height:48px;padding:7px;background:#242035;border-radius:15px}
+.mentor[aria-busy=true] img{animation:mentor-breathe 1.2s ease-in-out infinite alternate}
+#chat-result:not(:empty){border-left:3px solid var(--accent);padding:.65rem 1rem;background:var(--active)}
+.library-intro{display:grid;gap:1rem;align-items:center;border-bottom:1px solid var(--line);padding-bottom:1.2rem;margin-bottom:1rem}
+.library-intro img{width:100%;max-height:170px;object-fit:cover;border-radius:15px}
+.library-entry{padding:1rem 0;border-bottom:1px solid var(--line)}
+.library-entry summary{font-weight:720;padding:.4rem 0}
+.library-entry p{max-width:70ch}
+@keyframes lyra-appear{from{opacity:.5;transform:translateY(4px)}to{opacity:1;transform:none}}
+@keyframes mentor-breathe{from{opacity:.65}to{opacity:1}}
+@media(min-width:701px){
+ .lyra-hero{grid-template-columns:1.15fr .85fr}.lyra-hero img{height:100%}
+ nav{border-right:1px solid var(--line);padding-right:14px}
+ nav button{display:flex;gap:.8rem;justify-content:flex-start;font-size:.9rem;padding:.55rem .65rem}
+ .library-intro{grid-template-columns:1fr 1fr}
+}
+@media(max-width:700px){.lesson-stage h1{font-size:clamp(1.65rem,6vw,2.2rem)}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+.hero-copy small{color:#d4cce6}
+.lyra-hero img{min-height:0}
+@media(max-width:400px){header{gap:.4rem}.brand img{width:35px;height:35px}.header-actions{gap:.25rem}.header-actions button{padding-inline:.4rem}}
+#study-plan input[type=checkbox]{width:auto;margin:0}
+#study-plan fieldset{padding:var(--space-3)}
+#study-plan fieldset input[type=number]{max-width:9rem;display:block}

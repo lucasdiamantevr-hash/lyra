@@ -4,10 +4,10 @@ const notice = document.querySelector('#notice');
 const state = () => Progress.state;
 const groups = {
   Hoje:['Início','Aula guiada','Sessão diária'],
-  Curso:['Mapa do curso','Aula A1','Diagnóstico'],
-  Praticar:['Laboratórios','Montagem','Frases','Gramática','Vocabulário','Escuta','Fala','Conversa','Pronúncia'],
-  Revisar:['Plano de revisão','Revisão guiada','Revisão','Erros','Flashcards','Revisão de pronúncia'],
-  Perfil:['Meu progresso','Progresso','Configurar IA']
+  Cursos:['Mapa do curso','Aula A1','Diagnóstico','Laboratórios','Montagem','Frases','Gramática','Vocabulário','Escuta','Fala','Pronúncia'],
+  Biblioteca:['Biblioteca','Cinco Movimentos','Atlas Zang Fu','Tecnologia','Simuladores'],
+  Revisão:['Plano de revisão','Revisão guiada','Revisão','Erros','Flashcards','Revisão de pronúncia'],
+  Lyra:['Central Lyra','Conversa','Configurar IA','Meu progresso','Progresso','Rotina']
 };
 const sections=Object.values(groups).flat();
 const escape = value => String(value ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -16,7 +16,7 @@ const date = value => new Date(value).toLocaleDateString('pt-BR');
 const dueErrors = () => Object.entries(state().errors).filter(([,x])=>new Date(x.due)<=new Date()).sort((a,b)=>b[1].count-a[1].count);
 const count = () => Object.keys(state().attempts).length;
 const exerciseTitle = x => x.type==='Reordenação' ? 'Reordene as palavras' : x.type;
-let active = 'Início', exerciseType = '', timer;
+let active = 'Início', exerciseType = '', exerciseIndex=0, timer;
 function message(value) {
   notice.textContent=value;
   clearTimeout(timer);
@@ -40,13 +40,14 @@ function go(name) {
   active=name; render(); window.scrollTo(0,0); view.querySelector('h1').tabIndex=-1; view.querySelector('h1').focus({preventScroll:true});
 }
 for(const [name,[first]] of Object.entries(groups)) {
-  const button=document.createElement('button');button.textContent=name;button.onclick=()=>go(first);nav.append(button);
+  const button=document.createElement('button');button.dataset.section=name;button.innerHTML=Design.icon(name)+'<span>'+name+'</span>';button.onclick=()=>go(first);nav.append(button);
 }
 function render() {
   const group=Object.keys(groups).find(key=>groups[key].includes(active));
   for(const button of nav.children) {
-    if(button.textContent===group)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');
+    if(button.dataset.section===group)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');
   }
+  view.classList?.toggle('lesson-stage',['Aula guiada','Revisão guiada'].includes(active));
   screens[active]();
 }
 function speak(text,speed) {
@@ -79,14 +80,27 @@ const screens={
 'Início'(){
   const lesson=state().guided?.lesson;
   const due=Estudo.pending(state().personal?.tracks||{},Percurso.day()).length+dueErrors().length;
-  const action=due?'Revisar conteúdo pendente':lesson?.finishedOn?'Praticar com Lyra':lesson?'Retomar aula':'Começar aula';
-  heading('Seu estudo de hoje',`<section class="hero"><span class="eyebrow">INGLÊS A1</span><h2>Anatomy of Words and Sentences</h2><p>Descubra o papel de cada palavra e monte frases sobre trabalho, trilhas e viagens.</p><button class="primary" id="today">${action}</button><p class="muted">${lesson?.done.length||0}/8 atividades registradas · ${due} revisões disponíveis</p></section>`);
+  const action=due?'Começar revisão':lesson?.finishedOn?'Explorar os laboratórios':lesson?'Retomar aula':'Começar aula';
+  heading('Seu estudo de hoje',`<section class="lyra-hero"><div class="hero-copy"><p class="eyebrow">INGLÊS A1 · PRÓXIMA SESSÃO</p><h2>Anatomy of Words and Sentences</h2><p>Identifique o papel de cada palavra e construa frases sobre trabalho, trilhas e viagens.</p><button id="today">${action}</button><p><small>${lesson?.done.length||0} de 8 atividades registradas</small></p></div><img src="arte-constelacao.svg" alt="" width="540" height="410"></section>
+    <div class="study-links"><button id="today-plan">${dailyPlan().filter(x=>x.on).map(x=>x.label+' '+x.minutes+' min').join(' · ')||'Organizar idiomas de hoje'}</button><button id="today-review">${due===1?'1 revisão pendente':due+' revisões pendentes'}</button><button id="today-mentor">Conversar com Lyra</button></div>`);
   bind('#today','click',()=>go(due?'Plano de revisão':lesson?.finishedOn?'Laboratórios':'Aula guiada'));
+  bind('#today-plan','click',()=>go('Rotina'));
+  bind('#today-review','click',()=>go('Plano de revisão'));bind('#today-mentor','click',()=>go('Conversa'));
+},
+'Biblioteca'(){Conhecimento.home();},
+'Cinco Movimentos'(){Conhecimento.fases();},
+'Atlas Zang Fu'(){Conhecimento.atlas();},
+'Tecnologia'(){Conhecimento.tech();},
+'Simuladores'(){Conhecimento.sim();},
+'Central Lyra'(){
+  heading('Lyra',`<div class="mentor"><img src="arte-simbolo.svg" alt=""><p>Pratique uma conversa em inglês e receba feedback na situação escolhida.</p></div>`+
+    jumpList([['Conversar com Lyra','Conversa'],['Configurar IA','Configurar IA'],['Meu progresso','Meu progresso']]));
+  wireJumps();
 },
 'Aula guiada'(){drawGuided('lesson');},
 'Revisão guiada'(){drawGuided('review');},
 'Mapa do curso'(){
-  heading('Curso', '<ol class="roadmap">'+Aulas.outline.map(([title,goal],i)=>`<li><h2>${title}</h2><p>${goal}</p>${i===0?'<button id="take-lesson">Abrir aula guiada</button>':'<small>Prevista no currículo</small>'}</li>`).join('')+'</ol>'+jumpList([['Ver níveis A1 a C2','Progresso'],['Ver diagnóstico','Diagnóstico'],['Ler aula original','Aula A1']]));
+  heading('Curso', '<ol class="roadmap">'+Aulas.outline.map(([title,goal],i)=>`<li><h2>${title}</h2><p>${goal}</p>${i===0?'<button id="take-lesson">Abrir aula guiada</button>':'<small>Prevista no currículo</small>'}</li>`).join('')+'</ol>'+jumpList([['Ver níveis A1 a C2','Progresso'],['Ver diagnóstico','Diagnóstico'],['Ler aula original','Aula A1'],['Laboratórios e pronúncia','Laboratórios']]));
   wireJumps();bind('#take-lesson','click',()=>go('Aula guiada'));
 },
 'Laboratórios'(){
@@ -97,12 +111,23 @@ const screens={
   heading('Revisar',jumpList([['Recuperar frases sem consultar','Revisão guiada'],['Revisões do diário','Revisão'],['Consultar diário de erros','Erros'],['Praticar com flashcards','Flashcards'],['Flashcards de pronúncia','Revisão de pronúncia']]));
   wireJumps();
 },
+'Rotina'(){
+  const plan=dailyPlan();
+  heading('Rotina de estudo',`<form id="study-plan" class="card">${plan.map((x,i)=>`<fieldset><legend>${x.label}</legend><label class="row"><input type="checkbox" name="on${i}" ${x.on?'checked':''}>Incluir na rotina</label><label>Minutos<input name="minutes${i}" type="number" min="1" max="180" value="${x.minutes}" required></label><label>Prioridade<input name="rank${i}" type="number" min="1" max="3" value="${x.rank}" required></label></fieldset>`).join('')}<button class="primary">Salvar rotina</button></form>`+
+    jumpList([['Abrir aula de inglês','Aula guiada'],['Praticar japonês e mandarim','Pronúncia']]));
+  wireJumps();
+  bind('#study-plan','submit',e=>{
+    e.preventDefault();
+    state().studyPlan=plan.map((x,i)=>({id:x.id,on:e.target.elements['on'+i].checked,minutes:Number(e.target.elements['minutes'+i].value),rank:Number(e.target.elements['rank'+i].value)}));
+    save();go('Início');
+  });
+},
 'Meu progresso'(){
   const lesson=state().guided?.lesson;
   const correct=lesson?.done.filter(x=>x.status==='correct')||[];
   const independent=correct.filter(x=>!x.assisted&&x.source==='local').length;
   const retained=Object.values(state().personal?.tracks||{}).filter(x=>x.streak>=2).length;
-  heading('Perfil',card('Evidências de aprendizagem',`<p>${independent} respostas locais corretas sem dica na aula guiada. ${correct.length-independent} respostas corretas com apoio ou avaliação contextual.</p><p>${retained} padrões com duas ou mais recuperações espaçadas consecutivas.</p>`)+jumpList([['Configurar IA','Configurar IA'],['Histórico, currículo e backup','Progresso']]));
+  heading('Perfil',card('Evidências de aprendizagem',`<p>${independent} respostas locais corretas sem dica na aula guiada. ${correct.length-independent} respostas corretas com apoio ou avaliação contextual.</p><p>${retained} padrões com duas ou mais recuperações espaçadas consecutivas.</p>`)+jumpList([['Configurar IA','Configurar IA'],['Histórico, currículo e backup','Progresso'],['Editar rotina','Rotina']]));
   wireJumps();
 },
 'Pronúncia'(){Pronuncia.draw();},
@@ -136,10 +161,12 @@ const screens={
   bind('#practice','click',()=>go('Frases'));bind('#done','click',()=>{if(!state().lesson){state().lesson=true;log('Consolidação da aula A1');render();}});
 },
 'Frases'(){
+  const filtered=content.exercises.filter(x=>!exerciseType||exerciseType===x.type);
   const types=[...new Set(content.exercises.map(x=>x.type))];
   heading('Sentence Lab',card('Monte e transforme','<label>Estrutura<select id="pattern"><option>Afirmação</option><option>Negação</option><option>Pergunta</option><option>Passado</option><option>Futuro</option></select></label><p id="tokens" class="row"></p><p id="pattern-note"></p>')+
     '<label>Tipo de atividade<select id="filter"><option value="">Todas</option>'+types.map(x=>`<option ${x===exerciseType?'selected':''}>${x}</option>`).join('')+'</select></label>'+
-    content.exercises.filter(x=>!exerciseType||exerciseType===x.type).map(x=>`<form class="card" data-exercise="${x.id}"><h2>${x.id}. ${exerciseTitle(x)}</h2><small>${x.level} · ${x.skill}</small><p>${escape(x.prompt)}</p>${x.type==='Reordenação'?'<div class="row" data-words></div>':''}${field('Sua resposta','response',state().attempts[x.id]?.response)}${action(x.open?'Registrar e ver modelo':'Conferir')}<p role="status"></p></form>`).join(''));
+    filtered.slice(exerciseIndex,exerciseIndex+1).map(x=>`<form class="card" data-exercise="${x.id}"><h2>${x.id}. ${exerciseTitle(x)}</h2><small>${x.level} · ${x.skill}</small><p>${escape(x.prompt)}</p>${x.type==='Reordenação'?'<div class="row" data-words></div>':''}${field('Sua resposta','response',state().attempts[x.id]?.response)}${action(x.open?'Registrar e ver modelo':'Conferir')}<p role="status"></p></form>`).join('')+
+    '<div class="row"><button id="previous-exercise" '+(exerciseIndex===0?'disabled':'')+'>Anterior</button><small>'+ (exerciseIndex+1)+' de '+filtered.length+'</small><button id="next-exercise" '+(exerciseIndex+1>=filtered.length?'disabled':'')+'>Próximo</button></div>');
   const patterns=[
    [['I','subject'],['study','verb'],['English','object']],
    [['I','subject'],["don't",'aux'],['study','verb'],['English','object']],
@@ -149,7 +176,9 @@ const screens={
   ];
   const picker=view.querySelector('#pattern');
   const draw=()=>{view.querySelector('#tokens').innerHTML=patterns[picker.selectedIndex].map(([word,cls])=>`<span class="${cls}">${word}</span>`).join('');view.querySelector('#pattern-note').textContent=picker.selectedIndex===0?'Sujeito, verbo e complemento.':'Prévia de um conteúdo posterior. Na pergunta, you ajuda a praticar uma troca real.';};
-  picker.onchange=draw;draw();bind('#filter','change',e=>{exerciseType=e.target.value;render()});
+  picker.onchange=draw;draw();bind('#filter','change',e=>{exerciseType=e.target.value;exerciseIndex=0;render()});
+  bind('#previous-exercise','click',()=>{exerciseIndex--;render();});
+  bind('#next-exercise','click',()=>{exerciseIndex++;render();});
   view.querySelectorAll('[data-exercise]').forEach(form=>{
     const item=content.exercises.find(x=>x.id===Number(form.dataset.exercise));
     const words=form.querySelector('[data-words]');
@@ -285,6 +314,11 @@ function drawDaily() {
 }
 
 
+function dailyPlan() {
+  const labels={en:'Inglês',ja:'Japonês',zh:'Mandarim'};
+  const defaults=[{id:'en',on:true,minutes:30,rank:1},{id:'ja',on:true,minutes:5,rank:2},{id:'zh',on:true,minutes:5,rank:3}];
+  return (state().studyPlan||defaults).map(x=>({...x,label:labels[x.id]})).sort((a,b)=>a.rank-b.rank);
+}
 function jumpList(items) {
   return '<div class="jump-list">'+items.map(([label,dest])=>`<button data-jump="${dest}">${label}</button>`).join('')+'</div>';
 }
@@ -309,12 +343,15 @@ function drawGuided(kind) {
   }
   const item=Estudo.task(session);
   const last=session.attempts.at(-1);
-  const feedback=last?`<div class="feedback ${last.status}" role="status"><strong>${last.status==='correct'?'Resposta aceita':last.status==='unassessed'?'Sem avaliação conclusiva':'Revise sua resposta'}</strong><p>${escape(last.status==='retry'&&session.hints<2?last.hint:last.detail)}</p>${last.correction&&session.hints>=2?'<p>'+escape(last.correction)+'</p>':''}</div>`:'';
+  const explanation=last?.status==='retry'&&last.source==='local'?Correcao.assess(last.answer,item):null;
+  const feedbackLabel=!last?'':last.status==='correct'?(Correcao.normalize(last.answer)===Correcao.normalize(item.answers[0]||'')?'Resposta correta':'Variante aceitável'):
+    last.status==='unassessed'?'Resposta ainda não avaliada':explanation?.category==='ortografia'?'Erro ortográfico':last.source==='ia'?'Revise o sentido ou a estrutura':'Revise a estrutura';
+  const feedback=last?`<div class="feedback ${last.status}" role="status"><strong>${feedbackLabel}</strong><p>${escape(last.status==='retry'&&session.hints<2?last.hint:last.detail)}</p>${last.status==='retry'&&session.hints>=2?'<p><del>'+escape(last.answer)+'</del><br><ins>'+escape(last.correction||item.answers[0]||'')+'</ins></p>':''}</div>`:'';
   const options=item.choices||item.blocks||[];
   heading(kind==='lesson'?'Anatomy of Words and Sentences':'Revisão guiada',
     `<section class="study"><div class="step"><span>${Aulas.phases[item.phase]}</span><span>${session.done.length+1}/${session.ids.length}</span></div>
     <progress max="${session.ids.length}" value="${session.done.length}"></progress><h2>${escape(item.prompt)}</h2>
-    <form id="practice-answer">${options.length?'<div class="row chips">'+options.map((o,i)=>`<button type="button" data-option="${i}">${escape(o)}</button>`).join('')+'</div>':''}
+    <form id="practice-answer">${options.length?'<div class="row chips">'+options.map((o,i)=>`<button type="button" data-option="${i}" aria-pressed="false">${escape(o)}</button>`).join('')+'</div>':''}
     <label>Sua resposta<textarea name="answer" maxlength="600" required>${escape(session.draft)}</textarea></label>
     <div class="row"><button class="primary" type="submit">Conferir resposta</button><button type="button" id="hint">Pedir dica</button></div></form>
     ${session.hints?`<p class="muted">${escape(session.hints===1?item.hint:(item.answers[0]||item.example))}</p>`:''}
@@ -326,6 +363,7 @@ function drawGuided(kind) {
   view.querySelectorAll('[data-option]').forEach(button=>button.onclick=()=>{
     const value=options[Number(button.dataset.option)];
     input.value=item.choices?value:[input.value.trim(),value].filter(Boolean).join(' ').slice(0,600);
+    if(item.choices)view.querySelectorAll('[data-option]').forEach(x=>x.setAttribute('aria-pressed',String(x===button)));
     input.oninput();input.focus();
   });
   function add(result,source,answer) {
@@ -382,7 +420,7 @@ function drawAI() {
 }
 let conversation={context:'Travel',question:'Where are you going today?'};
 function drawConversation() {
-  heading('Conversar com Lyra','<label>Situação<select id="scene"><option>Travel</option><option>Work</option><option>Restaurant</option></select></label>'+
+  heading('Conversar com Lyra','<div class="mentor" id="mentor"><img src="arte-simbolo.svg" alt=""><p>Pratique um diálogo e revise a sua resposta.</p></div><label>Situação<select id="scene"><option>Travel</option><option>Work</option><option>Restaurant</option></select></label>'+
     `<form id="dialogue" class="card"><h2>${escape(conversation.question)}</h2>${field('Responda em inglês','response')}<button>Enviar à Lyra</button><p id="chat-result" role="status"></p></form>`+
     jumpList([['Configurar IA','Configurar IA'],['Abrir roteiro de voz','Fala']]));
   wireJumps();
@@ -392,7 +430,7 @@ function drawConversation() {
     e.preventDefault();
     const form=e.target, answer=form.elements.response.value.trim(), button=form.querySelector('button'), status=view.querySelector('#chat-result');
     if(!answer||answer.length>600){status.textContent='Escreva de 1 a 600 caracteres.';return;}
-    button.disabled=true;status.textContent='Lyra está lendo sua resposta…';
+    const mentor=view.querySelector('#mentor');mentor.setAttribute('aria-busy','true');button.disabled=true;status.textContent='Lyra está lendo sua resposta…';
     try {
       const {feedback}=await LyraIA.request('conversation',conversation.context+' | '+conversation.question,answer);
       if(!button.isConnected)return;
@@ -402,7 +440,7 @@ function drawConversation() {
         form.querySelector('h2').textContent=feedback.next;
         form.elements.response.value='';
       }
-    } catch(error){status.textContent=error.message;}finally{button.disabled=false;}
+    } catch(error){status.textContent=error.message;}finally{button.disabled=false;mentor.removeAttribute('aria-busy');}
   });
 }
 
@@ -455,5 +493,7 @@ function drawBuilder() {
   controls.forEach(select=>select.onchange=draw);draw();
 }
 
+const profileButton=document.querySelector('#profile');
+if(profileButton)profileButton.onclick=()=>go('Meu progresso');
 theme();render();
 if(Progress.warning)message(Progress.warning);
