@@ -1,5 +1,5 @@
 const prefix = 'lyra-shell-' + self.registration.scope + ':';
-const cacheName = prefix + '5.2.0-editorial';
+const cacheName = prefix + '5.2.1-editorial';
 const shell = [
   './index.html','./estilo.css','./conteudo.js','./conteudo.json','./progresso.js',
   './percurso.js','./correcao.js','./aulas.js','./ia.js','./estudo.js','./fonetica-dados.js','./fonetica.js','./pronuncia-audio.js','./pronuncia-visual.js','./pronuncia-ui.js','./pronuncia.css','./app.js','./design.js','./editorial.js','./editorial.css','./atlas-ilustracoes.svg','./design.css','./conhecimento.js','./arte-simbolo.svg','./arte-constelacao.svg','./arte-mapa.svg','./instalacao.js','./manifest.webmanifest',
