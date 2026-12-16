@@ -113,7 +113,7 @@ const AudioLyra = (() => {
     });
   }
   function draw() {
-    heading('Biblioteca de áudio',`<section class="audio-intro">${Editorial.art('flashcards','Cartões ilustrados de estudo')}<p>Pratique com MP3 sintéticos. Os materiais em mandarim e japonês estão sinalizados para revisão fonética.</p></section>
+    heading('Biblioteca de áudio',`<section class="audio-intro">${Editorial.art('flashcards','Cartões ilustrados de estudo')}<p>Vozes do Google Tradutor. Os áudios sintéticos aguardam revisão fonética.</p></section>
     <section class="card audio-filters"><label>Idioma<select id="audio-language">${Object.entries(names).map(([id,name])=>`<option value="${id}">${name}</option>`).join('')}</select></label>
     <label>Categoria<select id="audio-category"></select></label><label>Buscar<input type="search" id="audio-query" placeholder="Termo, tradução ou leitura"></label>
     <label>Exibir<select id="audio-filter"><option value="">Todos</option><option value="favorite">Favoritos</option><option value="history">Histórico</option></select></label></section>
@@ -127,7 +127,7 @@ const AudioLyra = (() => {
     rate.value=String(prefs.rate);
     rate.onchange=()=>{prefs.rate=Number(rate.value);player.playbackRate=prefs.rate;persist();};
     let selection=[], visible=24;
-    const categoryLabel={mtc:'Medicina Chinesa',aula:'Aulas',escuta:'Compreensão',pronuncia:'Pronúncia',tecnologia:'Tecnologia',cotidiano:'Cotidiano',dialogos:'Diálogos',kana:'Hiragana e katakana',numeros:'Números',vocabulario:'Vocabulário'};
+    const categoryLabel={frases:'Construção de frases',mtc:'Medicina Chinesa',aula:'Aulas',escuta:'Compreensão',pronuncia:'Pronúncia',tecnologia:'Tecnologia',cotidiano:'Cotidiano',dialogos:'Diálogos',kana:'Hiragana e katakana',numeros:'Números',vocabulario:'Vocabulário'};
     function show(){
       const pool=AudioCatalog.filter(x=>x.lang===lang.value&&(!category.value||x.category===category.value)&&
         search([x.text,x.pt,x.reading].join(' ')).includes(search(query.value)));

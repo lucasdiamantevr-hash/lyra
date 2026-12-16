@@ -50,6 +50,11 @@ function render() {
   }
   view.classList?.toggle('lesson-stage',['Aula guiada','Revisão guiada'].includes(active));
   screens[active]();
+  if(['Início','Frases'].includes(active)){
+    const anchor=view.querySelector('.editorial-hero')||view.querySelector('h1');
+    anchor.insertAdjacentHTML('afterend',`<button id="praticar">${Editorial.art('ingles')}<span><small>PRÁTICA GUIADA</small><strong>Construa a frase</strong>24 desafios com pistas</span><b aria-hidden="true">›</b></button>`);
+    bind('#praticar','click',()=>treino.abrir());
+  }
   AudioLyra.bind();
 }
 function speak(text,speed) {
@@ -89,7 +94,7 @@ const screens={
   const lesson=state().guided?.lesson;
   const due=Estudo.pending(state().personal?.tracks||{},Percurso.day()).length+dueErrors().length;
   const action=due?'Começar revisão':lesson?.finishedOn?'Explorar os laboratórios':lesson?'Retomar aula':'Começar aula';
-  heading('Seu estudo de hoje',`<section class="lyra-hero editorial-hero"><div class="hero-copy"><p class="eyebrow">INGLÊS A1 · PRÓXIMA SESSÃO</p><h2>Anatomy of Words and Sentences</h2><p>Identifique o papel de cada palavra e construa frases sobre trabalho, trilhas e viagens.</p><button id="today">${action}</button><p><small>${lesson?.done.length||0} de 8 atividades registradas</small></p></div>${Editorial.art('jornada','Um livro aberto ao pé de uma trilha entre montanhas')}</section>
+  heading('Vamos praticar?',`<section class="lyra-hero editorial-hero"><div class="hero-copy"><p class="eyebrow">INGLÊS A1 · PRÓXIMA SESSÃO</p><h2>Como montar uma frase</h2><p>Identifique o papel de cada palavra e construa frases sobre trabalho, trilhas e viagens.</p><button id="today">${action}</button><p><small>${lesson?.done.length||0} de 8 atividades registradas</small></p></div>${Editorial.art('jornada','Um livro aberto ao pé de uma trilha entre montanhas').replace('<svg ', '<svg preserveAspectRatio="xMidYMid slice" ')}</section>
     <div class="study-links"><button id="today-plan">${dailyPlan().filter(x=>x.on).map(x=>x.label+' '+x.minutes+' min').join(' · ')||'Organizar idiomas de hoje'}</button><button id="today-review">${due===1?'1 revisão pendente':due+' revisões pendentes'}</button><button id="today-mentor">Conversar com Lyra</button></div>`);
   view.insertAdjacentHTML('beforeend','<section class="editorial-divider"><h2>Explore a Lyra</h2>'+Editorial.atlasLinks()+'</section>');wireJumps();
   bind('#today','click',()=>go(due?'Plano de revisão':lesson?.finishedOn?'Laboratórios':'Aula guiada'));
@@ -209,7 +214,10 @@ const screens={
       const status=item.open?'Amostra aberta':matches?'Coincide com o modelo':'Confira a resposta';
       state().attempts[item.id]={response,status,date:new Date().toISOString()};
       if(!item.open&&!matches&&['Correção','Reordenação'].includes(item.type))Progress.error('exercise-'+item.id,{original:response,correct:item.answer,reason:item.reason,category:item.skill,exercise:String(item.id)});
-      log('Atividade '+item.id+' · '+item.type);form.querySelector('[role=status]').textContent=status+'. Modelo: '+item.answer+' '+item.reason;
+      log('Atividade '+item.id+' · '+item.type);const retorno=form.querySelector('[role=status]');
+      retorno.className=item.open?'':matches?'acerto':'rever';
+      retorno.textContent=(item.open?'Compare com o exemplo. ':matches?'Isso mesmo! ':'Tente novamente. ')+(item.reason||'');
+      if(!matches)retorno.insertAdjacentHTML('beforeend','<details><summary>Ver modelo</summary>'+escape(item.answer)+'</details>');
     };
   });
 },
@@ -220,7 +228,7 @@ const screens={
   view.querySelectorAll('[data-aux]').forEach(btn=>btn.onclick=()=>{
     const expected=context.value==='need'?'Do':'Are';
     const explanation={need:'Need é o verbo principal desta pergunta no presente simples.',tired:'Tired é um adjetivo ligado ao sujeito pelo verbo be.',working:'Working marca a ação em andamento e precisa de are com you.'}[context.value];
-    answer.textContent=(btn.dataset.aux===expected?'A escolha funciona. ':'Tente '+expected+'. ')+explanation;
+    answer.className=btn.dataset.aux===expected?'acerto':'rever';answer.textContent=(btn.dataset.aux===expected?'A escolha funciona. ':'Tente '+expected+'. ')+explanation;
   });
 },
 'Vocabulário'(){
@@ -356,7 +364,7 @@ function drawGuided(kind) {
   const explanation=last?.status==='retry'&&last.source==='local'?Correcao.assess(last.answer,item):null;
   const feedbackLabel=!last?'':last.status==='correct'?(Correcao.normalize(last.answer)===Correcao.normalize(item.answers[0]||'')?'Resposta correta':'Variante aceitável'):
     last.status==='unassessed'?'Resposta ainda não avaliada':explanation?.category==='ortografia'?'Erro ortográfico':last.source==='ia'?'Revise o sentido ou a estrutura':'Revise a estrutura';
-  const feedback=last?`<div class="feedback ${last.status}" role="status"><strong>${feedbackLabel}</strong><p>${escape(last.status==='retry'&&session.hints<2?last.hint:last.detail)}</p>${last.status==='retry'&&session.hints>=2?'<p><del>'+escape(last.answer)+'</del><br><ins>'+escape(last.correction||item.answers[0]||'')+'</ins></p>':''}</div>`:'';
+  const feedback=last?`<div class="feedback ${last.status}" role="status"><strong>${feedbackLabel}</strong>${last.status==='retry'?'<p>Você escreveu <del>'+escape(last.answer)+'</del></p>':''}<p>${escape(last.status==='retry'&&session.hints<2?last.hint:last.detail)}</p>${last.status==='retry'&&session.hints>=2?'<p><ins>'+escape(last.correction||item.answers[0]||'')+'</ins></p>':''}</div>`:'';
   const options=item.choices||item.blocks||[];
   heading(kind==='lesson'?'Anatomy of Words and Sentences':'Revisão guiada',
     `<section class="study"><div class="step"><span>${Aulas.phases[item.phase]}</span><span>${session.done.length+1}/${session.ids.length}</span></div>
